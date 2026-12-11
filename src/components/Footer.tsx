@@ -1,172 +1,156 @@
-import { PageRoute, TEMPLE_IMAGES } from '../data/templeData';
-import { SacredImage } from './SacredImage';
+import { Clock3, Mail, MapPin, Phone } from "lucide-react";
+
+import type { PageRoute } from "../data/templeData";
+import { TEMPLE_IMAGES } from "../data/templeData";
+import { SacredImage } from "./SacredImage";
 
 interface FooterProps {
   onNavigate: (page: PageRoute) => void;
 }
 
+const TEMPLE_LINKS: { label: string; route: PageRoute }[] = [
+  { label: "Home", route: "home" },
+  { label: "About Us", route: "about-us" },
+  { label: "Temple Timings", route: "temple-timings" },
+  { label: "Festivals", route: "festivals" },
+  { label: "Gallery", route: "gallery" },
+];
+
+const DEVOTEE_LINKS: { label: string; route: PageRoute }[] = [
+  { label: "Online Booking", route: "online-booking" },
+  { label: "Donations & Seva", route: "donations" },
+  { label: "Services", route: "services" },
+  { label: "Administration", route: "administration" },
+  { label: "Contact Us", route: "contact-us" },
+];
+
 export function Footer({ onNavigate }: FooterProps) {
   return (
-    <footer className="w-full bg-primary text-on-primary border-t-2 border-secondary-fixed-dim">
-      <div className="max-w-7xl mx-auto px-margin py-space-xl">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-lg pb-space-lg border-b border-secondary-fixed-dim/30">
-          <div className="flex flex-col gap-space-sm">
-            <div className="flex items-center gap-space-sm">
-              <SacredImage
-                src={TEMPLE_IMAGES.logo}
-                alt="Sri Ayyappa Kshetram Logo"
-                className="h-8 w-8 object-contain bg-surface rounded-lg p-0.5"
-                fallbackTitle="SAK"
+    <footer className="w-full border-t border-secondary-fixed-dim/30 bg-primary text-on-primary">
+      <div className="mx-auto max-w-7xl px-4 pt-10 pb-6 sm:px-8 lg:px-12">
+        <div className="grid grid-cols-1 gap-8 border-b border-white/15 pb-8 sm:grid-cols-2 lg:grid-cols-12">
+          {/* BRAND & LARGE LOGO */}
+          <div className="flex flex-col gap-3.5 lg:col-span-4">
+            <button
+              type="button"
+              onClick={() => onNavigate("home")}
+              className="group flex w-fit cursor-pointer items-center gap-3.5 text-left focus:outline-none"
+            >
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-secondary-fixed-dim/50 bg-white shadow-sm sm:h-16 sm:w-16">
+                <SacredImage
+                  src={TEMPLE_IMAGES.logo}
+                  alt="Sri Ayyappa Kshetram Logo"
+                  className="h-full w-full scale-[1.03] object-cover"
+                  fallbackTitle="SAK"
+                />
+              </div>
+              <div>
+                <span className="block text-lg font-bold tracking-[-0.01em] text-white transition-colors group-hover:text-secondary-fixed-dim">
+                  Sri Ayyappa Kshetram
+                </span>
+                <span className="mt-0.5 block text-xs font-medium text-secondary-fixed-dim">
+                  Swamiye Saranam Ayyappa
+                </span>
+              </div>
+            </button>
+
+            <div className="flex flex-col gap-2 text-xs text-white/80 sm:text-sm">
+              <div className="flex items-start gap-2">
+                <MapPin
+                  size={15}
+                  className="mt-0.5 shrink-0 text-secondary-fixed-dim"
+                />
+                <span>C.P.W.D Quarters, K.K. Nagar, Chennai – 600078</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                <a
+                  href="tel:+914423660000"
+                  className="inline-flex items-center gap-1.5 tabular-nums transition-colors hover:text-secondary-fixed-dim"
+                >
+                  <Phone size={14} className="text-secondary-fixed-dim" />
+                  <span>+91 44 2366 0000</span>
+                </a>
+                <a
+                  href="mailto:info@sriayyappakshetram.org"
+                  className="inline-flex items-center gap-1.5 transition-colors hover:text-secondary-fixed-dim"
+                >
+                  <Mail size={14} className="text-secondary-fixed-dim" />
+                  <span>info@sriayyappakshetram.org</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {/* TEMPLE LINKS */}
+          <div className="lg:col-span-2 lg:pl-4">
+            <h3 className="font-label-md uppercase text-secondary-fixed-dim">
+              Temple
+            </h3>
+            <ul className="mt-3 flex flex-col gap-2">
+              {TEMPLE_LINKS.map((item) => (
+                <li key={item.route}>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(item.route)}
+                    className="cursor-pointer text-sm text-white/80 transition-colors hover:text-secondary-fixed-dim focus:outline-none"
+                  >
+                    {item.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* DEVOTEE SERVICES */}
+          <div className="lg:col-span-3">
+            <h3 className="font-label-md uppercase text-secondary-fixed-dim">
+              Devotee Services
+            </h3>
+            <ul className="mt-3 flex flex-col gap-2">
+              {DEVOTEE_LINKS.map((item) => (
+                <li key={item.route}>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(item.route)}
+                    className="cursor-pointer text-sm text-white/80 transition-colors hover:text-secondary-fixed-dim focus:outline-none"
+                  >
+                    {item.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* DAILY DARSHAN TIMINGS */}
+          <div className="lg:col-span-3">
+            <h3 className="font-label-md uppercase text-secondary-fixed-dim">
+              Darshan Timings
+            </h3>
+            <div className="mt-3 flex items-start gap-2.5 rounded-lg border border-white/10 bg-white/5 p-3.5 text-xs text-white/85">
+              <Clock3
+                size={15}
+                className="mt-0.5 shrink-0 text-secondary-fixed-dim"
               />
-              <span className="font-headline-sm text-secondary-fixed">
-                Sri Ayyappa Kshetram
-              </span>
+              <div className="space-y-1">
+                <p>
+                  <span className="font-semibold text-white">Morning:</span>{" "}
+                  05:30 AM – 11:00 AM
+                </p>
+                <p>
+                  <span className="font-semibold text-white">Evening:</span>{" "}
+                  05:00 PM – 08:30 PM
+                </p>
+              </div>
             </div>
-            <p className="font-body-sm text-inverse-on-surface">
-              C.P.W.D Quarters, K.K. Nagar, Chennai – 78
-            </p>
-            <a
-              href="tel:+914423660000"
-              className="font-body-sm text-inverse-on-surface hover:text-secondary-fixed transition-colors tabular-nums"
-            >
-              Phone: +91 44 2366 0000
-            </a>
-            <a
-              href="mailto:info@sriayyappakshetram.org"
-              className="font-body-sm text-inverse-on-surface hover:text-secondary-fixed transition-colors"
-            >
-              Email: info@sriayyappakshetram.org
-            </a>
-          </div>
-
-          <div className="flex flex-col gap-space-xs items-start">
-            <h3 className="font-title-md text-secondary-fixed mb-space-xs">Quick Links</h3>
-            <button
-              type="button"
-              onClick={() => onNavigate('home')}
-              className="font-body-sm text-inverse-on-surface hover:text-secondary-fixed transition-colors cursor-pointer"
-            >
-              Home
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('about-us')}
-              className="font-body-sm text-inverse-on-surface hover:text-secondary-fixed transition-colors cursor-pointer"
-            >
-              About Us
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('temple-history')}
-              className="font-body-sm text-inverse-on-surface hover:text-secondary-fixed transition-colors cursor-pointer"
-            >
-              Temple History
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('temple-timings')}
-              className="font-body-sm text-inverse-on-surface hover:text-secondary-fixed transition-colors cursor-pointer"
-            >
-              Temple Timings
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('festivals')}
-              className="font-body-sm text-inverse-on-surface hover:text-secondary-fixed transition-colors cursor-pointer"
-            >
-              Festivals
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('contact-us')}
-              className="font-body-sm text-inverse-on-surface hover:text-secondary-fixed transition-colors cursor-pointer"
-            >
-              Contact Us
-            </button>
-          </div>
-
-          <div className="flex flex-col gap-space-xs items-start">
-            <h3 className="font-title-md text-secondary-fixed mb-space-xs">Seva &amp; Offerings</h3>
-            <button
-              type="button"
-              onClick={() => onNavigate('online-booking')}
-              className="font-body-sm text-inverse-on-surface hover:text-secondary-fixed transition-colors cursor-pointer"
-            >
-              Online Pooja Booking
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('services')}
-              className="font-body-sm text-inverse-on-surface hover:text-secondary-fixed transition-colors cursor-pointer"
-            >
-              Temple Services
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('donations')}
-              className="font-body-sm text-inverse-on-surface hover:text-secondary-fixed transition-colors cursor-pointer"
-            >
-              Annadanam &amp; Donations
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('events')}
-              className="font-body-sm text-inverse-on-surface hover:text-secondary-fixed transition-colors cursor-pointer"
-            >
-              Upcoming Events
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('administration')}
-              className="font-body-sm text-inverse-on-surface hover:text-secondary-fixed transition-colors cursor-pointer"
-            >
-              Temple Administration
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('gallery')}
-              className="font-body-sm text-inverse-on-surface hover:text-secondary-fixed transition-colors cursor-pointer"
-            >
-              Photo Gallery
-            </button>
-          </div>
-
-          <div className="flex flex-col gap-space-sm">
-            <h3 className="font-title-md text-secondary-fixed">Connect With Us</h3>
-            <div className="flex items-center gap-space-md">
-              <button
-                type="button"
-                aria-label="Temple Heritage"
-                onClick={() => onNavigate('about-us')}
-                className="w-9 h-9 rounded-full border border-secondary-fixed-dim/50 flex items-center justify-center text-secondary-fixed hover:bg-secondary-container hover:text-on-secondary-container transition-colors cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[18px]">public</span>
-              </button>
-              <button
-                type="button"
-                aria-label="Temple Announcements"
-                onClick={() => onNavigate('news')}
-                className="w-9 h-9 rounded-full border border-secondary-fixed-dim/50 flex items-center justify-center text-secondary-fixed hover:bg-secondary-container hover:text-on-secondary-container transition-colors cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[18px]">campaign</span>
-              </button>
-              <button
-                type="button"
-                aria-label="Temple Location & Directions"
-                onClick={() => onNavigate('contact-us')}
-                className="w-9 h-9 rounded-full border border-secondary-fixed-dim/50 flex items-center justify-center text-secondary-fixed hover:bg-secondary-container hover:text-on-secondary-container transition-colors cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[18px]">location_on</span>
-              </button>
-            </div>
-            <p className="font-headline-sm text-secondary-fixed-dim mt-space-sm">
-              Swamiye Saranam Ayyappa
-            </p>
           </div>
         </div>
 
-        <div className="pt-space-md flex flex-col sm:flex-row items-center justify-between gap-space-sm text-inverse-on-surface font-body-sm">
-          <span>© 1973–2026 Sri Ayyappa Kshetram, K.K. Nagar, Chennai. All rights reserved.</span>
+        {/* COPYRIGHT BAR */}
+        <div className="flex flex-col items-center justify-between gap-2 pt-5 text-center text-xs text-white/65 sm:flex-row sm:text-left">
+          <span>
+            &copy; 1973–2026 Sri Ayyappa Kshetram, K.K. Nagar, Chennai. All
+            rights reserved.
+          </span>
           <span>Est. 1973</span>
         </div>
       </div>

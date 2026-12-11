@@ -1,288 +1,297 @@
-import { PageRoute, TEMPLE_IMAGES } from '../data/templeData';
-import { SacredImage } from '../components/SacredImage';
+import { useCallback, useEffect, useState } from "react";
+import { AlertCircle, RefreshCw, UserRound, Users } from "lucide-react";
+
+import type { PageRoute } from "../data/templeData";
+import { TEMPLE_IMAGES } from "../data/templeData";
+import api, { STRAPI_URL } from "../services/api";
 
 interface AdministrationPageProps {
-  onNavigate: (page: PageRoute) => void;
+  onNavigate?: (page: PageRoute) => void;
 }
 
-export function AdministrationPage({ onNavigate }: AdministrationPageProps) {
+interface GalleryMember {
+  id: number | string;
+  documentId?: string;
+  name: string;
+  designation?: string;
+  position: number;
+  picture: any;
+}
+
+interface GalleryResponse {
+  data: any[];
+  meta?: {
+    pagination?: {
+      total: number;
+    };
+  };
+}
+
+const getImageUrl = (picture: any): string | null => {
+  if (!picture) return null;
+
+  let media = picture;
+
+  if (media?.data !== undefined) {
+    media = media.data;
+  }
+
+  if (Array.isArray(media)) {
+    media = media[0];
+  }
+
+  if (!media) return null;
+
+  if (media.attributes) {
+    media = media.attributes;
+  }
+
+  const url =
+    media.formats?.large?.url ||
+    media.formats?.medium?.url ||
+    media.formats?.small?.url ||
+    media.url;
+
+  if (!url) return null;
+
+  if (url.startsWith("http://") || url.startsWith("https://")) {
+    return url;
+  }
+
+  return `${STRAPI_URL.replace(/\/$/, "")}/${url.replace(/^\//, "")}`;
+};
+
+const normalizeMember = (item: any): GalleryMember => {
+  const attributes = item.attributes || item;
+
+  return {
+    id: item.id ?? item.documentId,
+    documentId: item.documentId,
+    name: String(attributes.name || "").trim(),
+    designation: String(attributes.designation || "").trim(),
+    position: Number(attributes.position ?? 0),
+    picture: attributes.picture ?? null,
+  };
+};
+
+export function AdministrationPage({
+  onNavigate: _onNavigate,
+}: AdministrationPageProps) {
+  const [members, setMembers] = useState<GalleryMember[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchAdministration = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      // Administration uses the Gallery collection (/galleries).
+      // This is separate from the /gallery-of-temples collection.
+      const response = await api.get<GalleryResponse>(
+        "/galleries?populate=picture&pagination[pageSize]=100",
+      );
+
+      const formattedMembers = (response.data.data || [])
+        .map(normalizeMember)
+        .filter((member) => member.name.length > 0)
+        .sort((a, b) => a.position - b.position);
+
+      setMembers(formattedMembers);
+    } catch (err: any) {
+      console.error("Administration API Error:", err);
+
+      if (err.response?.status === 403) {
+        setError(
+          "Access denied. Enable the Gallery find permission in Strapi Public role settings.",
+        );
+      } else if (err.response?.status === 404) {
+        setError(
+          "Gallery API not found. Check the Gallery collection API endpoint.",
+        );
+      } else {
+        setError(
+          err.response?.data?.error?.message ||
+            err.message ||
+            "Unable to load administration members.",
+        );
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchAdministration();
+  }, [fetchAdministration]);
+
   return (
-    <div className="flex mt-40 flex-col w-full">
-      {/* Hero */}
-      <section className="relative w-full -mt-16 pt-28 pb-20 bg-primary text-on-primary overflow-hidden">
+    <main className="w-full overflow-x-clip bg-surface text-on-surface">
+      {/* =====================================================
+          01. HERO BANNER
+      ===================================================== */}
+      <section className="relative flex min-h-[360px] items-center bg-primary pt-28 pb-16 sm:min-h-[420px] sm:pt-32 sm:pb-20">
         <div
-          className="absolute inset-0 bg-cover bg-center opacity-25"
-          style={{ backgroundImage: `url('${TEMPLE_IMAGES.adminHero}')` }}
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+          style={{
+            backgroundImage: `url('${TEMPLE_IMAGES.adminHero}')`,
+          }}
           aria-hidden="true"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-primary/80 via-primary/70 to-primary" />
-        <div className="relative max-w-7xl mx-auto px-margin">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-end">
-            <div className="lg:col-span-8 flex flex-col gap-space-md">
-              <div className="flex items-center gap-space-sm">
-                <span className="font-label-md uppercase text-secondary-fixed tracking-widest">
-                  Sri Ayyappa Kshetram • Est. 1973
-                </span>
-              </div>
-              <h1 className="font-display-lg text-on-primary">Governance &amp; Tradition</h1>
-              <p className="font-headline-sm text-secondary-fixed-dim">
-                Temple Administration &amp; Sacred Stewardship
-              </p>
-            </div>
-            <div className="lg:col-span-4 flex lg:justify-end">
-              <div className="bg-primary-container/90 backdrop-blur-md p-space-lg rounded-xl shadow-xl flex items-center gap-space-md">
-                <div className="w-12 h-12 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined icon-filled text-[24px]">
-                    account_balance
-                  </span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-label-md uppercase text-secondary-fixed">
-                    K.K. Nagar, Chennai
-                  </span>
-                  <span className="font-title-md text-on-primary tabular-nums">
-                    50+ Years of Service
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      {/* 01 Institutional Trust */}
-      <section className="w-full py-space-xl">
-        <div className="max-w-7xl mx-auto px-margin">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
-            <div className="lg:col-span-7 flex flex-col gap-space-lg">
-              <div className="flex items-center gap-space-md">
-                <span className="font-label-lg uppercase text-secondary">
-                  01. Institutional Trust
-                </span>
-                <svg
-                  className="w-16 h-3 text-secondary"
-                  fill="none"
-                  viewBox="0 0 64 12"
-                  aria-hidden="true"
-                >
-                  <line stroke="currentColor" strokeWidth="1" x1="0" x2="24" y1="6" y2="6" />
-                  <circle cx="32" cy="6" fill="currentColor" r="3" />
-                  <line stroke="currentColor" strokeWidth="1" x1="40" x2="64" y1="6" y2="6" />
-                </svg>
-              </div>
-              <h2 className="font-headline-lg text-primary">
-                Temple Trust &amp; Committee Overview
-              </h2>
-              <p className="font-body-lg text-on-surface">
-                Sri Ayyappa Kshetram is managed by a dedicated temple trust and administrative
-                committee committed to preserving authentic Kerala Tantric worship, transparent seva
-                administration, and community welfare since 1973.
-              </p>
-              <p className="font-body-md text-on-surface-variant">
-                Guided by timeless Agamic principles and accountable civic stewardship, the committee
-                oversees daily pooja schedules, annual Mandala-Makaravilakku observances, Annadanam
-                offerings, and the long-term preservation of the Kshetram's sacred architecture in
-                C.P.W.D Quarters, K.K. Nagar.
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-space-md pt-space-sm">
-                <div className="bg-surface-container p-space-md rounded-xl shadow-sm">
-                  <span className="font-headline-md text-primary block tabular-nums">1973</span>
-                  <span className="font-label-md uppercase text-on-surface-variant">
-                    Year Established
-                  </span>
-                </div>
-                <div className="bg-surface-container p-space-md rounded-xl shadow-sm">
-                  <span className="font-headline-md text-primary block tabular-nums">100%</span>
-                  <span className="font-label-md uppercase text-on-surface-variant">
-                    Transparent Seva
-                  </span>
-                </div>
-                <div className="bg-surface-container p-space-md rounded-xl shadow-sm">
-                  <span className="font-headline-md text-primary block">Daily</span>
-                  <span className="font-label-md uppercase text-on-surface-variant">
-                    Annadanam &amp; Pooja
-                  </span>
-                </div>
-              </div>
+        {/* Left-only neutral scrim for crisp readability */}
+        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 via-55% to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-black/25 sm:hidden" />
+
+        <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-8 lg:px-12">
+          <div className="max-w-2xl">
+            <div className="mb-5 inline-flex items-center gap-2.5 rounded-full bg-black/40 px-3.5 py-1.5 backdrop-blur-xs">
+              <span className="h-px w-5 bg-secondary-fixed-dim" />
+              <span className="font-label-md uppercase text-secondary-fixed-dim">
+                Est. 1973 &bull; K.K. Nagar, Chennai
+              </span>
             </div>
 
-            <div className="lg:col-span-5 relative">
-              <div className="rounded-xl overflow-hidden shadow-xl bg-surface-container-high">
-                <SacredImage
-                  src={TEMPLE_IMAGES.adminNilavilakku}
-                  alt="Traditional brass temple lamp nilavilakku lit in front of sanctum"
-                  className="w-full h-96 object-cover"
-                  fallbackTitle="Temple Trust"
-                />
-              </div>
-              <div className="bg-tertiary text-on-tertiary p-space-lg rounded-xl shadow-xl -mt-12 mx-space-lg relative z-10">
-                <p className="font-body-sm text-tertiary-fixed">
-                  Every offering, festival, and infrastructure initiative is administered with
-                  reverence to Dharma and full accountability to the devotee community.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+            <h1 className="font-display-lg text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
+              Temple Administration
+            </h1>
 
-      {/* 02 Core Mandate — 4 Pillars of Governance */}
-      <section className="w-full py-space-xl bg-surface-container-low">
-        <div className="max-w-7xl mx-auto px-margin">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-space-md mb-space-xl">
-            <div className="flex flex-col gap-space-xs">
-              <span className="font-label-lg uppercase text-secondary">02. Core Mandate</span>
-              <h2 className="font-headline-lg text-primary">Key Pillars of Governance</h2>
-            </div>
-            <p className="font-body-md text-on-surface-variant max-w-md">
-              Four foundational commitments that anchor the spiritual, financial, and civic life of
-              Sri Ayyappa Kshetram.
+            <p className="font-body-lg mt-4 max-w-xl text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)]">
+              Stewardship, governance, and community service guiding Sri Ayyappa
+              Kshetram.
             </p>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-space-lg">
-            <article className="bg-surface p-space-xl rounded-xl shadow-md hover:shadow-xl transition-shadow flex flex-col gap-space-md">
-              <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-lg bg-primary text-on-primary flex items-center justify-center">
-                  <span className="material-symbols-outlined icon-filled text-[24px]">
-                    temple_hindu
-                  </span>
-                </div>
-                <span className="font-label-md uppercase text-secondary">Pillar 01</span>
-              </div>
-              <h3 className="font-headline-sm text-primary">Tantric &amp; Agamic Adherence</h3>
-              <p className="font-body-md text-on-surface-variant">
-                Upholding authentic Kerala Tantric rituals, daily Usha Pooja, Uchikala Pooja,
-                Athazha Pooja, and seasonal homams in strict accordance with Sabarimala and Agamic
-                traditions.
-              </p>
-            </article>
-
-            <article className="bg-surface p-space-xl rounded-xl shadow-md hover:shadow-xl transition-shadow flex flex-col gap-space-md">
-              <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center">
-                  <span className="material-symbols-outlined icon-filled text-[24px]">
-                    volunteer_activism
-                  </span>
-                </div>
-                <span className="font-label-md uppercase text-secondary">Pillar 02</span>
-              </div>
-              <h3 className="font-headline-sm text-primary">Transparent Seva &amp; Annadhanam</h3>
-              <p className="font-body-md text-on-surface-variant">
-                Ensuring clear receipting, audited accounting, and dignified distribution of sacred
-                prasadam and daily Annadanam meals for visiting devotees and pilgrims.
-              </p>
-            </article>
-
-            <article className="bg-surface p-space-xl rounded-xl shadow-md hover:shadow-xl transition-shadow flex flex-col gap-space-md">
-              <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-lg bg-tertiary text-on-tertiary flex items-center justify-center">
-                  <span className="material-symbols-outlined icon-filled text-[24px]">
-                    architecture
-                  </span>
-                </div>
-                <span className="font-label-md uppercase text-secondary">Pillar 03</span>
-              </div>
-              <h3 className="font-headline-sm text-primary">Heritage &amp; Kshetra Maintenance</h3>
-              <p className="font-body-md text-on-surface-variant">
-                Preserving the sanctum sanctorum, Nalukettu courtyard, granite stonework, and
-                traditional wood carvings so the Kshetram remains serene and structurally sound for
-                generations.
-              </p>
-            </article>
-
-            <article className="bg-surface p-space-xl rounded-xl shadow-md hover:shadow-xl transition-shadow flex flex-col gap-space-md">
-              <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-lg bg-primary-container text-on-primary flex items-center justify-center">
-                  <span className="material-symbols-outlined icon-filled text-[24px]">
-                    diversity_3
-                  </span>
-                </div>
-                <span className="font-label-md uppercase text-secondary">Pillar 04</span>
-              </div>
-              <h3 className="font-headline-sm text-primary">Community &amp; Devotee Welfare</h3>
-              <p className="font-body-md text-on-surface-variant">
-                Supporting spiritual education, bhajan sabhas, elder care, and accessible darshan
-                facilities for families, senior citizens, and Ayyappa devotees across Chennai.
-              </p>
-            </article>
-          </div>
         </div>
       </section>
 
-      {/* 03 Sacred Craftsmanship */}
-      <section className="w-full py-space-xl">
-        <div className="max-w-7xl mx-auto px-margin">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-stretch">
-            <div className="lg:col-span-5 bg-primary text-on-primary p-space-xl rounded-xl shadow-xl flex flex-col justify-between gap-space-lg">
-              <div className="flex flex-col gap-space-md">
-                <span className="font-label-lg uppercase text-secondary-fixed">
-                  03. Sacred Craftsmanship
-                </span>
-                <h2 className="font-headline-lg text-on-primary">
-                  Architectural &amp; Spiritual Stewardship
-                </h2>
-                <p className="font-body-md text-inverse-on-surface">
-                  The enduring sanctity and traditional Kerala proportions of Sri Ayyappa Kshetram
-                  stand as a testament to dedicated Vasthu and temple construction masters who shaped
-                  its sacred spaces.
-                </p>
-              </div>
-              <div className="pt-space-md flex flex-col sm:flex-row gap-space-md">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('contact-us')}
-                  className="inline-flex items-center justify-center gap-space-sm bg-secondary-container text-on-secondary-container hover:bg-secondary-fixed transition-colors font-label-lg uppercase px-space-lg py-3 rounded-lg shadow-md cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[20px]">mail</span>
-                  <span>Contact Temple Office</span>
-                </button>
-              </div>
-            </div>
+      {/* =====================================================
+          02. ADMINISTRATION MEMBERS
+      ===================================================== */}
+      <section className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-8 sm:py-20 lg:px-12">
+        <div className="border-b border-outline-variant/60 pb-6">
+          <p className="font-label-md uppercase text-secondary">
+            Temple Management
+          </p>
+          <h2 className="font-headline-lg mt-2 text-primary">
+            Our Administration
+          </h2>
+          <p className="font-body-sm mt-1.5 max-w-2xl text-on-surface-variant">
+            Members responsible for the administration, daily operations, and
+            development of Sri Ayyappa Kshetram.
+          </p>
+        </div>
 
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-space-lg">
-              <div className="bg-surface-container p-space-xl rounded-xl shadow-md flex flex-col justify-between gap-space-md">
-                <div className="flex flex-col gap-space-sm">
-                  <div className="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center">
-                    <span className="material-symbols-outlined text-[22px]">
-                      compass_calibration
+        {/* LOADING SKELETONS */}
+        {loading && (
+          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div
+                key={index}
+                className="overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest animate-pulse"
+              >
+                <div className="aspect-[4/5] w-full bg-surface-container" />
+                <div className="flex flex-col items-center gap-2.5 p-5">
+                  <div className="h-4 w-3/4 rounded bg-surface-container" />
+                  <div className="h-3 w-1/2 rounded bg-surface-container" />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* ERROR STATE */}
+        {!loading && error && (
+          <div className="mx-auto mt-8 max-w-xl rounded-xl border border-red-200 bg-red-50/70 px-6 py-12 text-center">
+            <AlertCircle size={34} className="mx-auto text-red-600" />
+            <h3 className="font-title-lg mt-3 text-primary">
+              Unable to Load Members
+            </h3>
+            <p className="font-body-sm mt-1.5 text-on-surface-variant">
+              {error}
+            </p>
+            <button
+              type="button"
+              onClick={() => void fetchAdministration()}
+              className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary-container px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary"
+            >
+              <RefreshCw size={15} />
+              Try Again
+            </button>
+          </div>
+        )}
+
+        {/* EMPTY STATE */}
+        {!loading && !error && members.length === 0 && (
+          <div className="mt-8 rounded-xl border border-outline-variant/60 bg-surface-container-lowest px-6 py-16 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-surface-container text-secondary">
+              <Users size={26} strokeWidth={1.7} />
+            </div>
+            <h3 className="font-title-lg mt-4 text-primary">
+              No Members Available
+            </h3>
+            <p className="font-body-sm mt-1.5 text-on-surface-variant">
+              Administration details will be displayed here once published.
+            </p>
+          </div>
+        )}
+
+        {/* MEMBERS GRID */}
+        {!loading && !error && members.length > 0 && (
+          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {members.map((member) => {
+              const imageUrl = getImageUrl(member.picture);
+
+              return (
+                <article
+                  key={member.documentId || member.id}
+                  className="group flex flex-col overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest transition-all hover:border-secondary-fixed-dim hover:shadow-md"
+                >
+                  <div className="relative aspect-[4/5] w-full overflow-hidden bg-surface-container">
+                    {imageUrl && (
+                      <img
+                        src={imageUrl}
+                        alt={member.name}
+                        className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                        loading="lazy"
+                        onError={(event) => {
+                          event.currentTarget.style.display = "none";
+                          const fallback = event.currentTarget
+                            .nextElementSibling as HTMLElement | null;
+                          if (fallback) fallback.style.display = "flex";
+                        }}
+                      />
+                    )}
+
+                    <div
+                      className="h-full w-full flex-col items-center justify-center text-on-surface-variant"
+                      style={{ display: imageUrl ? "none" : "flex" }}
+                    >
+                      <UserRound
+                        size={48}
+                        strokeWidth={1.4}
+                        className="text-secondary/60"
+                      />
+                      <span className="mt-2 text-xs font-medium opacity-75">
+                        No Image Available
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-1 flex-col items-center justify-between border-t border-outline-variant/40 p-5 text-center">
+                    <h3 className="font-title-md text-primary">
+                      {member.name}
+                    </h3>
+
+                    <span className="mt-2.5 inline-block rounded-md bg-surface-container px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-secondary">
+                      {member.designation || "Administration Member"}
                     </span>
                   </div>
-                  <span className="font-label-md uppercase text-secondary">Architectural Expert</span>
-                  <h3 className="font-headline-sm text-primary">Sri. Unnikrishnan Namboothiri</h3>
-                  <p className="font-body-md text-on-surface-variant">
-                    Guided the Kshetram's authentic Kerala Vasthu Shastra alignment, sanctum
-                    proportions, and traditional temple architecture in harmony with Agamic
-                    principles.
-                  </p>
-                </div>
-                <div className="flex items-center gap-space-xs text-secondary font-label-md uppercase">
-                  <span className="material-symbols-outlined text-[16px]">verified</span>
-                  <span>Vasthu &amp; Agamic Design</span>
-                </div>
-              </div>
-
-              <div className="bg-surface-container p-space-xl rounded-xl shadow-md flex flex-col justify-between gap-space-md">
-                <div className="flex flex-col gap-space-sm">
-                  <div className="w-12 h-12 rounded-full bg-tertiary text-on-tertiary flex items-center justify-center">
-                    <span className="material-symbols-outlined text-[22px]">foundation</span>
-                  </div>
-                  <span className="font-label-md uppercase text-secondary">Temple Constructor</span>
-                  <h3 className="font-headline-sm text-primary">Sri. Shajikumar</h3>
-                  <p className="font-body-md text-on-surface-variant">
-                    Executed the structural craftsmanship, stonework, and sacred precincts of the
-                    temple, translating traditional Kerala temple design into lasting reality.
-                  </p>
-                </div>
-                <div className="flex items-center gap-space-xs text-secondary font-label-md uppercase">
-                  <span className="material-symbols-outlined text-[16px]">verified</span>
-                  <span>Sacred Construction</span>
-                </div>
-              </div>
-            </div>
+                </article>
+              );
+            })}
           </div>
-        </div>
+        )}
       </section>
-    </div>
+    </main>
   );
 }

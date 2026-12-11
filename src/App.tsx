@@ -1,54 +1,58 @@
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from "react";
 
 import {
   DonationRecord,
-  InquiryRecord,
   PageRoute,
   PoojaBookingRecord,
-} from './data/templeData';
+} from "./data/templeData";
 
-import { Header } from './components/Header';
-import { Footer } from './components/Footer';
-import { DevoteePortalModal } from './components/DevoteePortalModal';
+import { Header } from "./components/Header";
+import { Footer } from "./components/Footer";
 
-import { HomePage } from './pages/HomePage';
-import { AboutPage } from './pages/AboutPage';
-import { TempleHistoryPage } from './pages/TempleHistoryPage';
-import { AdministrationPage } from './pages/AdministrationPage';
-import { PoojaServicesPage } from './pages/PoojaServicesPage';
-import { OnlineBookingPage } from './pages/OnlineBookingPage';
-import { TempleTimingsPage } from './pages/TempleTimingsPage';
-import { FestivalsEventsPage } from './pages/FestivalsEventsPage';
-import { GalleryPage } from './pages/GalleryPage';
-import { DonationPage } from './pages/DonationPage';
-import { ContactUsPage } from './pages/ContactUsPage';
-import { NewsPage } from './pages/NewsPage';
+import { HomePage } from "./pages/HomePage";
+import { AboutPage } from "./pages/AboutPage";
+import { AdministrationPage } from "./pages/AdministrationPage";
+import { PoojaServicesPage } from "./pages/PoojaServicesPage";
+import OnlineBookingPage from "./pages/OnlineBookingPage";
+import { TempleTimingsPage } from "./pages/TempleTimingsPage";
+import { FestivalsEventsPage } from "./pages/FestivalsEventsPage";
+import GalleryPage from "./pages/GalleryPage";
+import { DonationPage } from "./pages/DonationPage";
+import { ContactUsPage } from "./pages/ContactUsPage";
+import BookingCartPage from "./pages/BookingCartPage";
+import { MyProfilePage } from "./pages/MyProfilePage";
+
+const CART_STORAGE_KEY = "ayyappa-booking-cart";
+const CART_EXPIRY_KEY = "ayyappa-booking-cart-expiry";
+const CUSTOMER_ID_KEY = "sak_customer_id";
+
+const CART_TTL = 30 * 24 * 60 * 60 * 1000;
 
 const VALID_ROUTES: PageRoute[] = [
-  'home',
-  'about-us',
-  'online-booking',
-  'temple-timings',
-  'administration',
-  'services',
-  'events',
-  'news',
-  'festivals',
-  'gallery',
-  'contact-us',
-  'donations',
-  'temple-history',
+  "home",
+  "about-us",
+  "online-booking",
+  "booking-cart",
+  "profile",
+  "temple-timings",
+  "administration",
+  "services",
+  "festivals",
+  "gallery",
+  "contact-us",
+  "donations",
 ];
 
 function getInitialRouteFromHash(): PageRoute {
-  if (typeof window === 'undefined') return 'home';
+  if (typeof window === "undefined") return "home";
 
   const rawHash = window.location.hash
-    .replace(/^#/, '')
+    .replace(/^#/, "")
+    .split("?")[0]
     .trim() as PageRoute;
 
-  return VALID_ROUTES.includes(rawHash) ? rawHash : 'home';
+  return VALID_ROUTES.includes(rawHash) ? rawHash : "home";
 }
 
 function readStoredList<T>(key: string): T[] {
@@ -69,57 +73,137 @@ function saveStoredList<T>(key: string, data: T[]) {
   try {
     window.localStorage.setItem(key, JSON.stringify(data));
   } catch {
-    // Handle storage errors gracefully
+    // Handle storage errors gracefully.
+  }
+}
+
+// Customer-specific cart keys.
+
+function getCustomerCartKey(customerId: number) {
+  return `${CART_STORAGE_KEY}:${customerId}`;
+}
+
+function getCustomerCartExpiryKey(customerId: number) {
+  return `${CART_EXPIRY_KEY}:${customerId}`;
+}
+
+// Get the cart count for the currently authenticated customer.
+
+function getCartCount(): number {
+  try {
+    const customerId = Number(
+      localStorage.getItem(CUSTOMER_ID_KEY),
+    );
+
+    if (!Number.isFinite(customerId) || customerId <= 0) {
+      return 0;
+    }
+
+    const cartKey = getCustomerCartKey(customerId);
+    const expiryKey = getCustomerCartExpiryKey(customerId);
+
+    const expiry = Number(localStorage.getItem(expiryKey));
+
+    if (!expiry || Date.now() > expiry) {
+      localStorage.removeItem(cartKey);
+      localStorage.removeItem(expiryKey);
+      return 0;
+    }
+
+    const raw = localStorage.getItem(cartKey);
+
+    if (!raw) return 0;
+
+    const cart = JSON.parse(raw);
+
+    return Array.isArray(cart) ? cart.length : 0;
+  } catch {
+    return 0;
   }
 }
 
 export default function App() {
-  // Navigation
-  const [currentPage, setCurrentPage] =
-    useState<PageRoute>(getInitialRouteFromHash);
+  const [currentPage, setCurrentPage] = useState<PageRoute>(
+    getInitialRouteFromHash,
+  );
 
-  // Booking
   const [selectedPoojaForBooking, setSelectedPoojaForBooking] =
     useState<string | null>(null);
 
-  const [bookingBanner, setBookingBanner] =
-    useState<string | null>(null);
-
-  // Devotee portal
-  const [portalOpen, setPortalOpen] = useState(false);
-
-  // Stored records
-  const [bookings, setBookings] = useState<PoojaBookingRecord[]>(() =>
-    readStoredList<PoojaBookingRecord>('sak_bookings')
+  const [bookingBanner, setBookingBanner] = useState<string | null>(
+    null,
   );
 
-  const [donations, setDonations] = useState<DonationRecord[]>(() =>
-    readStoredList<DonationRecord>('sak_donations')
+  const [cartCount, setCartCount] = useState<number>(getCartCount);
+
+  // Existing local booking and donation storage handlers.
+
+  const [, setBookings] = useState<PoojaBookingRecord[]>(() =>
+    readStoredList<PoojaBookingRecord>("sak_bookings"),
   );
 
-  const [inquiries, setInquiries] = useState<InquiryRecord[]>(() =>
-    readStoredList<InquiryRecord>('sak_inquiries')
+  const [, setDonations] = useState<DonationRecord[]>(() =>
+    readStoredList<DonationRecord>("sak_donations"),
   );
 
-  // Listen to browser navigation
+  // Refresh customer-specific cart badge.
+
+  const refreshCartCount = useCallback(() => {
+    setCartCount(getCartCount());
+  }, []);
+
+  // Listen for cart changes and navigation changes.
+
   useEffect(() => {
     const handleHashChange = () => {
       setCurrentPage(getInitialRouteFromHash());
 
       window.scrollTo({
         top: 0,
-        behavior: 'auto',
+        behavior: "auto",
       });
     };
 
-    window.addEventListener('hashchange', handleHashChange);
+    const handleCartUpdate = () => {
+      refreshCartCount();
+    };
+
+    const handleStorageChange = (event: StorageEvent) => {
+      if (
+        event.key === null ||
+        event.key === CUSTOMER_ID_KEY ||
+        event.key?.startsWith(`${CART_STORAGE_KEY}:`) ||
+        event.key?.startsWith(`${CART_EXPIRY_KEY}:`)
+      ) {
+        refreshCartCount();
+      }
+    };
+
+    window.addEventListener("hashchange", handleHashChange);
+
+    window.addEventListener(
+      "booking-cart-updated",
+      handleCartUpdate,
+    );
+
+    window.addEventListener("storage", handleStorageChange);
+
+    refreshCartCount();
 
     return () => {
-      window.removeEventListener('hashchange', handleHashChange);
-    };
-  }, []);
+      window.removeEventListener("hashchange", handleHashChange);
 
-  // Booking notification
+      window.removeEventListener(
+        "booking-cart-updated",
+        handleCartUpdate,
+      );
+
+      window.removeEventListener("storage", handleStorageChange);
+    };
+  }, [refreshCartCount]);
+
+  // Booking notification.
+
   useEffect(() => {
     if (!bookingBanner) return;
 
@@ -130,11 +214,12 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [bookingBanner]);
 
-  // Navigation handler
+  // Navigation.
+
   const navigateTo = useCallback((page: PageRoute) => {
     setCurrentPage(page);
 
-    if (page !== 'online-booking') {
+    if (page !== "online-booking") {
       setSelectedPoojaForBooking(null);
       setBookingBanner(null);
     }
@@ -142,43 +227,51 @@ export default function App() {
     const targetHash = `#${page}`;
 
     if (window.location.hash !== targetHash) {
-      window.history.pushState(null, '', targetHash);
+      window.history.pushState(null, "", targetHash);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
     }
 
     window.scrollTo({
       top: 0,
-      behavior: 'smooth',
+      behavior: "smooth",
     });
   }, []);
 
-  // Book selected pooja
+  // Header cart navigation.
+
+  const handleOpenCart = useCallback(() => {
+    navigateTo("booking-cart");
+  }, [navigateTo]);
+
+  // Open booking with a preselected pooja.
+
   const handleBookPooja = useCallback((poojaName: string) => {
     setSelectedPoojaForBooking(poojaName);
 
     setBookingBanner(
-      `Pre-selected "${poojaName}" for your online booking.`
+      `Pre-selected "${poojaName}" for your online booking.`,
     );
 
-    setCurrentPage('online-booking');
+    setCurrentPage("online-booking");
 
-    if (window.location.hash !== '#online-booking') {
-      window.history.pushState(null, '', '#online-booking');
+    if (window.location.hash !== "#online-booking") {
+      window.history.pushState(null, "", "#online-booking");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
     }
 
     window.scrollTo({
       top: 0,
-      behavior: 'smooth',
+      behavior: "smooth",
     });
   }, []);
 
-  // Complete booking
+  // Existing local booking handler retained.
+
   const handleCompleteBooking = useCallback(
     (
-      input: Omit<PoojaBookingRecord, 'referenceId' | 'createdAt'>
+      input: Omit<PoojaBookingRecord, "referenceId" | "createdAt">,
     ): PoojaBookingRecord => {
-      const suffix = Math.floor(
-        100000 + Math.random() * 900000
-      );
+      const suffix = Math.floor(100000 + Math.random() * 900000);
 
       const record: PoojaBookingRecord = {
         ...input,
@@ -186,27 +279,24 @@ export default function App() {
         createdAt: new Date().toISOString(),
       };
 
-      setBookings((prev) => {
-        const next = [record, ...prev];
-
-        saveStoredList('sak_bookings', next);
-
+      setBookings((previous) => {
+        const next = [record, ...previous];
+        saveStoredList("sak_bookings", next);
         return next;
       });
 
       return record;
     },
-    []
+    [],
   );
 
-  // Submit donation
+  // Donation.
+
   const handleSubmitDonation = useCallback(
     (
-      input: Omit<DonationRecord, 'referenceId' | 'createdAt'>
+      input: Omit<DonationRecord, "referenceId" | "createdAt">,
     ): DonationRecord => {
-      const suffix = Math.floor(
-        100000 + Math.random() * 900000
-      );
+      const suffix = Math.floor(100000 + Math.random() * 900000);
 
       const record: DonationRecord = {
         ...input,
@@ -214,51 +304,22 @@ export default function App() {
         createdAt: new Date().toISOString(),
       };
 
-      setDonations((prev) => {
-        const next = [record, ...prev];
-
-        saveStoredList('sak_donations', next);
-
+      setDonations((previous) => {
+        const next = [record, ...previous];
+        saveStoredList("sak_donations", next);
         return next;
       });
 
       return record;
     },
-    []
+    [],
   );
 
-  // Submit inquiry
-  const handleSubmitInquiry = useCallback(
-    (
-      input: Omit<InquiryRecord, 'id' | 'createdAt'>
-    ): InquiryRecord => {
-      const suffix = Math.floor(
-        10000 + Math.random() * 90000
-      );
+  // Render pages.
 
-      const record: InquiryRecord = {
-        ...input,
-        id: `SAK-INQ-${suffix}`,
-        createdAt: new Date().toISOString(),
-      };
-
-      setInquiries((prev) => {
-        const next = [record, ...prev];
-
-        saveStoredList('sak_inquiries', next);
-
-        return next;
-      });
-
-      return record;
-    },
-    []
-  );
-
-  // Page rendering
   const renderCurrentPage = () => {
     switch (currentPage) {
-      case 'home':
+      case "home":
         return (
           <HomePage
             onNavigate={navigateTo}
@@ -267,16 +328,13 @@ export default function App() {
           />
         );
 
-      case 'about-us':
+      case "about-us":
         return <AboutPage onNavigate={navigateTo} />;
 
-      case 'temple-history':
-        return <TempleHistoryPage />;
-
-      case 'administration':
+      case "administration":
         return <AdministrationPage onNavigate={navigateTo} />;
 
-      case 'services':
+      case "services":
         return (
           <PoojaServicesPage
             onNavigate={navigateTo}
@@ -284,7 +342,7 @@ export default function App() {
           />
         );
 
-      case 'online-booking':
+      case "online-booking":
         return (
           <OnlineBookingPage
             initialPoojaName={selectedPoojaForBooking}
@@ -292,32 +350,26 @@ export default function App() {
           />
         );
 
-      case 'temple-timings':
+      case "booking-cart":
+        return <BookingCartPage />;
+
+      case "profile":
+        return <MyProfilePage />;
+
+      case "temple-timings":
         return <TempleTimingsPage />;
 
-      case 'events':
-      case 'festivals':
+      case "festivals":
         return <FestivalsEventsPage onNavigate={navigateTo} />;
 
-      case 'news':
-        return <NewsPage onNavigate={navigateTo} />;
-
-      case 'gallery':
+      case "gallery":
         return <GalleryPage />;
 
-      case 'donations':
-        return (
-          <DonationPage
-            onSubmitDonation={handleSubmitDonation}
-          />
-        );
+      case "donations":
+        return <DonationPage onSubmitDonation={handleSubmitDonation} />;
 
-      case 'contact-us':
-        return (
-          <ContactUsPage
-            onSubmitInquiry={handleSubmitInquiry}
-          />
-        );
+      case "contact-us":
+        return <ContactUsPage />;
 
       default:
         return (
@@ -331,18 +383,15 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface font-body-md text-on-surface">
-
-      {/* Global Navbar */}
+    <div className="flex min-h-screen flex-col">
       <Header
         currentPage={currentPage}
         onNavigate={navigateTo}
-        onOpenPortal={() => setPortalOpen(true)}
-        bookingCount={bookings.length + donations.length}
+        onOpenCart={handleOpenCart}
+        bookingCount={cartCount}
       />
 
-      {/* Booking Notification */}
-      {bookingBanner && currentPage === 'online-booking' && (
+      {bookingBanner && currentPage === "online-booking" && (
         <div
           role="status"
           className="fixed right-4 top-24 z-[60] flex max-w-sm items-center gap-3 rounded-lg border border-secondary bg-secondary-container px-4 py-3 text-on-secondary-container shadow-xl"
@@ -351,9 +400,7 @@ export default function App() {
             auto_awesome
           </span>
 
-          <span className="text-sm font-bold">
-            {bookingBanner}
-          </span>
+          <span className="text-sm font-bold">{bookingBanner}</span>
 
           <button
             type="button"
@@ -368,23 +415,11 @@ export default function App() {
         </div>
       )}
 
-      {/* Page Content */}
       <main className="w-full flex-1 bg-surface">
         {renderCurrentPage()}
       </main>
 
-      {/* Footer */}
       <Footer onNavigate={navigateTo} />
-
-      {/* Devotee Portal */}
-      <DevoteePortalModal
-        isOpen={portalOpen}
-        onClose={() => setPortalOpen(false)}
-        onNavigate={navigateTo}
-        bookings={bookings}
-        donations={donations}
-      />
-
     </div>
   );
 }

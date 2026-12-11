@@ -2,16 +2,15 @@ export type PageRoute =
   | 'home'
   | 'about-us'
   | 'online-booking'
+  | 'booking-cart'
+  | 'profile'
   | 'temple-timings'
   | 'administration'
   | 'services'
-  | 'events'
-  | 'news'
   | 'festivals'
   | 'gallery'
   | 'contact-us'
-  | 'donations'
-  | 'temple-history';
+  | 'donations';
 
 export interface PoojaService {
   id: string;

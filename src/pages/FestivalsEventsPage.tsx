@@ -1,385 +1,313 @@
-import { useEffect, useState } from 'react';
+import { useState } from "react";
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  Flame,
+  Flower2,
+  Info,
+  Music,
+} from "lucide-react";
+
 import {
   PageRoute,
   TEMPLE_IMAGES,
   THIRU_UTHSAVAM_ELEMENTS,
-} from '../data/templeData';
-import { SacredImage } from '../components/SacredImage';
+} from "../data/templeData";
+import { SacredImage } from "../components/SacredImage";
 
 interface FestivalsEventsPageProps {
   onNavigate: (page: PageRoute) => void;
 }
 
+const ANNUAL_CALENDAR = [
+  {
+    period: "Nov – Jan",
+    icon: Flame,
+    title: "Mandala Pooja & Makaravilakku",
+    desc: "41-day Mandala Vratham featuring daily Neyyabhishekam, Irumudi Kettu ceremonies, and evening Deeparadhana.",
+    cta: "Book Seva",
+    route: "online-booking" as PageRoute,
+  },
+  {
+    period: "Apr & Aug/Sep",
+    icon: Flower2,
+    title: "Vishu & Onam Celebrations",
+    desc: "Vishukkani dawn darshan, Vishukkaineettam blessings, and Thiruvonam celebrations with Athapookalam and community Sadhya.",
+    cta: "View Timings",
+    route: "temple-timings" as PageRoute,
+  },
+  {
+    period: "Sep / Oct",
+    icon: BookOpen,
+    title: "Navaratri & Vidyarambham",
+    desc: "Nine nights of Devi worship, Bommai Kolu, Ayudha Pooja, and Vijayadashami Vidyarambham initiation for children.",
+    cta: "Register Child",
+    route: "online-booking" as PageRoute,
+  },
+  {
+    period: "Monthly • Uthram",
+    icon: Music,
+    title: "Monthly Bhajanai & Sahasranama Japam",
+    desc: "Congregational Ayyappa Bhajanai and Sahasranama parayanam held every month on auspicious star days and Saturdays.",
+    cta: "Join Group",
+    route: "contact-us" as PageRoute,
+  },
+];
+
 export function FestivalsEventsPage({ onNavigate }: FestivalsEventsPageProps) {
-  const [selectedUthsavamIdx, setSelectedUthsavamIdx] = useState<number | null>(null);
-  const [countdown, setCountdown] = useState({
-    days: '00',
-    hours: '00',
-    mins: '00',
-    secs: '00',
-    isAnniversary: false,
-  });
+  const [selectedUthsavamIdx, setSelectedUthsavamIdx] = useState<number>(0);
 
-  useEffect(() => {
-    const consecrationTime = new Date('2026-06-22T06:00:00+05:30').getTime();
-    const anniversaryTime = new Date('2027-06-22T06:00:00+05:30').getTime();
-
-    const updateCountdown = () => {
-      const now = Date.now();
-      const isPast = now >= consecrationTime;
-      const target = isPast ? anniversaryTime : consecrationTime;
-      const diff = Math.max(0, target - now);
-
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-      const mins = Math.floor((diff / (1000 * 60)) % 60);
-      const secs = Math.floor((diff / 1000) % 60);
-
-      setCountdown({
-        days: String(days).padStart(2, '0'),
-        hours: String(hours).padStart(2, '0'),
-        mins: String(mins).padStart(2, '0'),
-        secs: String(secs).padStart(2, '0'),
-        isAnniversary: isPast,
-      });
-    };
-
-    updateCountdown();
-    const timer = setInterval(updateCountdown, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const activeDetail =
-    selectedUthsavamIdx !== null
-      ? THIRU_UTHSAVAM_ELEMENTS[selectedUthsavamIdx].detail
-      : 'Select any of the 8 sacred elements above to view its traditional Kerala Tantric significance.';
+  const activeItem = THIRU_UTHSAVAM_ELEMENTS[selectedUthsavamIdx];
 
   return (
-    <div className="flex flex-col w-full">
-      {/* 1. Page Hero Banner */}
-      <section className="relative w-full -mt-16 pt-28 pb-20 lg:pt-36 lg:pb-28 overflow-hidden bg-primary text-on-primary">
+    <main className="w-full overflow-x-clip bg-surface text-on-surface">
+      {/* =====================================================
+          01. HERO BANNER
+      ===================================================== */}
+      <section className="relative flex min-h-[360px] items-center bg-primary pt-28 pb-16 sm:min-h-[420px] sm:pt-32 sm:pb-20">
         <div
-          className="absolute inset-0 bg-cover bg-center opacity-40"
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{ backgroundImage: `url('${TEMPLE_IMAGES.festivalsHero}')` }}
           aria-hidden="true"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/80 to-primary/50" />
-        <div className="relative max-w-7xl mx-auto px-6 flex flex-col lg:flex-row lg:items-end justify-between gap-10">
-          <div className="max-w-3xl">
-            <div className="flex items-center gap-3 mb-4">
-              <span className="w-8 h-0.5 bg-secondary-fixed-dim inline-block" />
-              <span className="font-label-md uppercase tracking-widest text-secondary-fixed">
+
+        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 via-55% to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-black/25 sm:hidden" />
+
+        <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-8 lg:px-12">
+          <div className="max-w-2xl">
+            <div className="mb-5 inline-flex items-center gap-2.5 rounded-full bg-black/40 px-3.5 py-1.5 backdrop-blur-xs">
+              <span className="h-px w-5 bg-secondary-fixed-dim" />
+              <span className="font-label-md uppercase text-secondary-fixed-dim">
                 Festivals &amp; Events
               </span>
             </div>
-            <h1 className="font-display-lg text-on-primary mb-5">Annual Sacred Celebrations</h1>
-            <p className="font-body-lg text-inverse-on-surface max-w-2xl">
-              Experience the timeless rhythm of Kerala Tantric rituals, sacred processions, and
-              community Annadhanam at Sri Ayyappa Kshetram, K.K. Nagar.
+
+            <h1 className="font-display-lg text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
+              Annual Sacred Celebrations
+            </h1>
+
+            <p className="font-body-lg mt-4 max-w-xl text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)]">
+              Kerala Tantric rituals, ceremonial processions, and community
+              Annadhanam at Sri Ayyappa Kshetram, K.K. Nagar.
             </p>
-          </div>
-          <div className="flex items-center gap-4 bg-surface/90 backdrop-blur-md text-on-surface px-5 py-4 rounded-xl shadow-xl shrink-0">
-            <div className="w-11 h-11 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center">
-              <span className="material-symbols-outlined icon-filled">temple_hindu</span>
-            </div>
-            <div>
-              <p className="font-label-md uppercase text-on-surface-variant">Heritage Distinction</p>
-              <p className="font-title-md text-primary tabular-nums">1 of 5 Chennai Temples</p>
-            </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Featured Section: Thiru Uthsavam */}
-      <section className="relative max-w-7xl mx-auto w-full px-6 py-16 lg:py-24">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Left Editorial Column */}
-          <div className="lg:col-span-5 flex flex-col gap-6">
+      {/* =====================================================
+          02. FEATURED FESTIVAL: THIRU UTHSAVAM
+      ===================================================== */}
+      <section className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-8 sm:py-20 lg:px-12">
+        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Left Column */}
+          <div className="space-y-5 lg:col-span-5">
             <div>
-              <span className="font-label-md uppercase text-secondary">
-                01. Flagship Seven-Day Festival
-              </span>
+              <p className="font-label-md uppercase text-secondary">
+                Flagship Seven-Day Festival
+              </p>
+              <h2 className="font-headline-lg mt-2 text-primary">
+                Thiru Uthsavam
+              </h2>
             </div>
-            <h2 className="font-headline-lg text-primary">Thiru Uthsavam</h2>
-            <p className="font-body-lg text-on-surface">
-              Sri Ayyappa Kshetram is proudly{' '}
-              <strong className="text-primary">one among five Ayyappan temples in Chennai</strong>{' '}
-              celebrating the traditional seven-day Thiru Uthsavam with full Kerala Tantric
-              grandeur.
-            </p>
+
+            <div className="h-0.5 w-14 bg-secondary-fixed-dim" />
+
             <p className="font-body-md text-on-surface-variant">
-              From the auspicious hoisting of the sacred flag to the ceremonial Aarattu bath, every
-              ritual is performed with strict Vedic precision by traditional Tantris, accompanied by
-              Panchavadyam, Chenda Melam, and daily Annadhanam for thousands of devotees.
+              One among five Ayyappan temples in Chennai celebrating the
+              seven-day Thiru Uthsavam in full Kerala Tantric tradition—from
+              Kodiyettam to the ceremonial Aarattu bath, accompanied by
+              Panchavadyam, Chenda Melam, and daily Annadhanam.
             </p>
-            <div className="relative rounded-xl overflow-hidden shadow-lg mt-2 bg-surface-container">
+
+            <div className="overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest">
               <SacredImage
                 src={TEMPLE_IMAGES.festivalsUthsavam}
-                alt="Traditional Kerala temple caparisoned ceremonial procession during Thiru Uthsavam"
-                className="w-full h-64 object-cover"
+                alt="Traditional Kerala temple ceremonial procession during Thiru Uthsavam"
+                className="aspect-[16/10] w-full object-cover"
                 fallbackTitle="Thiru Uthsavam"
               />
-              <div className="p-5 bg-surface-container-lowest">
-                <div className="flex items-center justify-between">
-                  <span className="font-label-md uppercase text-secondary">
-                    7-Day Tantric Observance
-                  </span>
-                  <span className="material-symbols-outlined text-primary">auto_awesome</span>
-                </div>
-                <p className="font-title-md text-on-surface mt-1">Full Kerala Tantric Grandeur</p>
-              </div>
             </div>
           </div>
 
-          {/* Right 8 Elements Bento Grid */}
-          <div className="lg:col-span-7">
-            <div className="bg-surface-container-low rounded-xl p-6 lg:p-8 shadow-sm">
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <span className="font-label-md uppercase text-on-surface-variant">
-                    Eight Sacred Pillars
-                  </span>
-                  <h3 className="font-headline-sm text-primary">
-                    Rituals &amp; Offerings of Thiru Uthsavam
-                  </h3>
-                </div>
-                <span className="hidden sm:inline-block font-label-md text-secondary uppercase">
-                  Click to inspect
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {THIRU_UTHSAVAM_ELEMENTS.map((item, idx) => {
-                  const isActive = selectedUthsavamIdx === idx;
-                  return (
-                    <button
-                      key={item.num}
-                      type="button"
-                      onClick={() => setSelectedUthsavamIdx(idx)}
-                      className={`text-left transition-all p-5 rounded-xl group cursor-pointer ${
-                        isActive
-                          ? 'bg-secondary-container/40 shadow-md'
-                          : 'bg-surface-container-lowest hover:bg-secondary-container/25 shadow-sm'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <span className="font-label-md text-secondary tabular-nums">
-                          {item.num}
-                        </span>
-                        <span className="material-symbols-outlined text-primary group-hover:scale-110 transition-transform">
-                          {item.icon}
-                        </span>
-                      </div>
-                      <h4 className="font-title-md text-on-surface mt-2">{item.title}</h4>
-                      <p className="font-body-sm text-on-surface-variant mt-1">{item.sub}</p>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="mt-5 p-4 rounded-xl bg-primary text-on-primary flex items-center gap-3 shadow-sm">
-                <span className="material-symbols-outlined text-secondary-fixed shrink-0">info</span>
-                <p className="font-body-sm text-inverse-on-surface">{activeDetail}</p>
-              </div>
+          {/* Right Column: 8 Sacred Pillars */}
+          <div className="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5 sm:p-7 lg:col-span-7">
+            <div className="border-b border-outline-variant/50 pb-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-secondary">
+                Eight Sacred Pillars
+              </p>
+              <h3 className="font-headline-sm mt-1 text-primary">
+                Rituals of Thiru Uthsavam
+              </h3>
             </div>
+
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {THIRU_UTHSAVAM_ELEMENTS.map((item, idx) => {
+                const isActive = selectedUthsavamIdx === idx;
+                return (
+                  <button
+                    key={item.num}
+                    type="button"
+                    onClick={() => setSelectedUthsavamIdx(idx)}
+                    className={`cursor-pointer rounded-xl border p-4 text-left transition-all ${
+                      isActive
+                        ? "border-primary-container bg-surface-container-low ring-1 ring-primary-container"
+                        : "border-outline-variant/60 bg-surface hover:border-secondary-fixed-dim"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold tabular-nums text-secondary">
+                        {item.num}
+                      </span>
+                      {isActive && (
+                        <span className="h-2 w-2 rounded-full bg-primary-container" />
+                      )}
+                    </div>
+                    <h4 className="font-title-md mt-2 text-primary">
+                      {item.title}
+                    </h4>
+                    <p className="mt-1 text-xs leading-5 text-on-surface-variant">
+                      {item.sub}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeItem && (
+              <div className="mt-5 flex items-start gap-3 rounded-xl bg-primary p-4 text-on-primary sm:p-5">
+                <Info
+                  size={18}
+                  className="mt-0.5 shrink-0 text-secondary-fixed-dim"
+                />
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-secondary-fixed-dim">
+                    {activeItem.title}
+                  </p>
+                  <p className="mt-1 text-sm leading-6 text-white/90">
+                    {activeItem.detail}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </section>
 
-      {/* 3. Kodimaram Prathishta Section */}
-      <section className="w-full bg-tertiary text-on-tertiary py-16 lg:py-24 relative overflow-hidden">
-        <svg
-          className="absolute -right-24 -top-24 w-96 h-96 text-secondary-fixed-dim opacity-10 pointer-events-none"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1"
-          viewBox="0 0 200 200"
-          aria-hidden="true"
-        >
-          <circle cx="100" cy="100" r="90" />
-          <circle cx="100" cy="100" r="70" />
-          <circle cx="100" cy="100" r="50" />
-          <circle cx="100" cy="100" r="30" />
-          <path d="M100 10 L100 190 M10 100 L190 100 M36 36 L164 164 M164 36 L36 164" />
-        </svg>
-
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-7 flex flex-col gap-5">
-              <div className="inline-flex items-center gap-2 bg-tertiary-container text-secondary-fixed px-4 py-1.5 rounded-lg w-fit">
-                <span className="material-symbols-outlined icon-filled text-[18px]">stars</span>
-                <span className="font-label-md uppercase tracking-wider">
-                  Historic Temple Milestone
-                </span>
-              </div>
-              <h2 className="font-display-lg text-secondary-fixed">Kodimaram Prathishta</h2>
-              <div className="flex flex-wrap items-center gap-4 text-tertiary-fixed">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-secondary-fixed-dim">
-                    calendar_month
-                  </span>
-                  <span className="font-title-lg text-on-tertiary tabular-nums">22 June 2026</span>
-                </div>
-                <span className="text-secondary-fixed-dim">•</span>
-                <span className="font-body-md text-tertiary-fixed">
-                  Sri Ayyappa Kshetram, K.K. Nagar
-                </span>
-              </div>
-              <p className="font-body-lg text-tertiary-fixed max-w-2xl">
-                {countdown.isAnniversary
-                  ? 'Following the historic consecration of the sacred flagstaff (Kodimaram) on 22 June 2026, devotees gather annually for the Kodimaram Prathishta Vardhanthi with grand Vedic homams and Kalashabhishekam.'
-                  : 'Join us for the once-in-a-generation consecration of the newly crafted sacred flagstaff (Kodimaram), performed with grand Vedic homams, Kalashabhishekam, and Tantric Prathishta rites.'}
+      {/* =====================================================
+          03. KODIMARAM PRATHISHTA
+      ===================================================== */}
+      <section className="bg-tertiary py-14 text-on-tertiary sm:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="space-y-5 lg:col-span-7">
+              <p className="font-label-md uppercase text-secondary-fixed-dim">
+                Temple Milestone
               </p>
 
-              <div>
-                <span className="font-label-md uppercase text-secondary-fixed-dim block mb-2">
-                  {countdown.isAnniversary
-                    ? 'Countdown to Prathishta Anniversary (22 June 2027)'
-                    : 'Countdown to Consecration'}
+              <h2 className="font-display-lg text-white">
+                Kodimaram Prathishta
+              </h2>
+
+              <div className="flex flex-wrap items-center gap-3 text-sm text-tertiary-fixed">
+                <span className="inline-flex items-center gap-2 font-semibold tabular-nums text-white">
+                  <CalendarDays
+                    size={16}
+                    className="text-secondary-fixed-dim"
+                  />
+                  22 June 2026
                 </span>
-                <div className="grid grid-cols-4 gap-3 sm:gap-4 max-w-lg">
-                  {[
-                    { value: countdown.days, label: 'Days' },
-                    { value: countdown.hours, label: 'Hours' },
-                    { value: countdown.mins, label: 'Mins' },
-                    { value: countdown.secs, label: 'Secs' },
-                  ].map((unit) => (
-                    <div
-                      key={unit.label}
-                      className="bg-tertiary-container rounded-xl p-3 sm:p-4 text-center shadow-md"
-                    >
-                      <span className="font-headline-md text-secondary-fixed block tabular-nums">
-                        {unit.value}
-                      </span>
-                      <span className="font-label-md uppercase text-tertiary-fixed">
-                        {unit.label}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                <span className="text-secondary-fixed-dim">&bull;</span>
+                <span>Sri Ayyappa Kshetram, K.K. Nagar</span>
               </div>
 
-              <div className="pt-3 flex flex-wrap gap-4">
+              <p className="font-body-md max-w-2xl text-tertiary-fixed">
+                Consecration of the sacred flagstaff (Kodimaram) with Vedic
+                homams, Kalashabhishekam, and Tantric Prathishta rites,
+                commemorated annually on Kodimaram Prathishta Vardhanthi.
+              </p>
+
+              <div className="pt-2">
                 <button
                   type="button"
-                  onClick={() => onNavigate('online-booking')}
-                  className="inline-flex items-center gap-2 bg-secondary-container text-on-secondary-container hover:bg-secondary-fixed transition-colors font-label-lg uppercase px-6 py-3 rounded-lg shadow-md cursor-pointer"
+                  onClick={() => onNavigate("online-booking")}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-secondary-fixed-dim px-6 py-3 text-sm font-semibold text-on-secondary-fixed transition-colors hover:bg-secondary-container"
                 >
                   <span>Sponsor Prathishta Seva</span>
-                  <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+                  <ArrowRight size={16} />
                 </button>
               </div>
             </div>
 
             <div className="lg:col-span-5">
-              <div className="relative rounded-xl overflow-hidden shadow-xl bg-tertiary-container">
+              <div className="overflow-hidden rounded-xl border border-white/10 bg-tertiary-container">
                 <SacredImage
                   src={TEMPLE_IMAGES.festivalsKodimaram}
-                  alt="Ornate golden temple Kodimaram flagstaff gleaming against twilight blue sky"
-                  className="w-full h-80 lg:h-96 object-cover"
+                  alt="Ornate golden temple Kodimaram flagstaff"
+                  className="aspect-[4/3] w-full object-cover lg:aspect-[5/4]"
                   fallbackTitle="Kodimaram Prathishta"
                 />
-                <div className="p-5 bg-tertiary-container text-on-tertiary">
-                  <p className="font-label-md uppercase text-secondary-fixed-dim">
-                    Auspicious Muhurtham
-                  </p>
-                  <p className="font-title-md text-on-tertiary mt-1">
-                    Consecration of the Sacred Flagstaff
-                  </p>
-                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 4. Annual Devotional Calendar */}
-      <section className="max-w-7xl mx-auto w-full px-6 py-16 lg:py-24">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-          <div>
-            <span className="font-label-md uppercase text-secondary">
-              03. Year-Round Observances
-            </span>
-            <h2 className="font-headline-lg text-primary mt-2">Annual Devotional Calendar</h2>
-          </div>
-          <p className="font-body-md text-on-surface-variant max-w-md">
-            Mark your calendar for the sacred seasons, Kerala harvest festivals, and monthly
-            spiritual gatherings at the Kshetram.
+      {/* =====================================================
+          04. ANNUAL DEVOTIONAL CALENDAR
+      ===================================================== */}
+      <section className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-8 sm:py-20 lg:px-12">
+        <div className="max-w-2xl">
+          <p className="font-label-md uppercase text-secondary">
+            Year-Round Observances
           </p>
+          <h2 className="font-headline-lg mt-2 text-primary">
+            Annual Devotional Calendar
+          </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-          {[
-            {
-              period: 'Nov – Jan',
-              icon: 'local_fire_department',
-              title: 'Mandala Pooja & Makaravilakku',
-              desc: 'The 41-day Mandala Vratham season culminating in Mandala Pooja and Makaravilakku, featuring daily Neyyabhishekam, Irumudi Kettu ceremonies, and special evening Deeparadhana.',
-              footerTag: '41-Day Sacred Season',
-              cta: 'Book Seva',
-              route: 'online-booking' as PageRoute,
-            },
-            {
-              period: 'Apr & Aug/Sep',
-              icon: 'spa',
-              title: 'Vishu & Onam Celebrations',
-              desc: 'Traditional Kerala New Year Vishukkani darshan at dawn, Vishukkaineettam blessings, and vibrant Thiruvonam celebrations with floral Athapookalam and community Sadhya.',
-              footerTag: 'Kerala Heritage Festivals',
-              cta: 'View Timings',
-              route: 'temple-timings' as PageRoute,
-            },
-            {
-              period: 'Sep / Oct',
-              icon: 'menu_book',
-              title: 'Navaratri & Vidyarambham',
-              desc: 'Nine nights of Devi worship, Bommai Kolu display, Ayudha Pooja, and auspicious Vijayadashami Vidyarambham initiation into letters for young children.',
-              footerTag: '9 Nights of Shakti',
-              cta: 'Register Child',
-              route: 'online-booking' as PageRoute,
-            },
-            {
-              period: 'Monthly • Uthram',
-              icon: 'graphic_eq',
-              title: 'Monthly Bhajanai & Sahasranama Japam',
-              desc: 'Congregational Ayyappa Bhajanai, Lalitha Sahasranama, and Vishnu Sahasranama parayanam held every month on auspicious star days and Saturdays.',
-              footerTag: 'Community Chanting',
-              cta: 'Join Group',
-              route: 'contact-us' as PageRoute,
-            },
-          ].map((item) => (
-            <article
-              key={item.title}
-              className="bg-surface-container-lowest rounded-xl p-7 shadow-md hover:shadow-xl transition-shadow flex flex-col justify-between gap-6"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-4 mb-4">
-                  <span className="font-label-md uppercase text-secondary tabular-nums">
-                    {item.period}
-                  </span>
-                  <span className="material-symbols-outlined icon-filled text-secondary text-[28px]">
-                    {item.icon}
-                  </span>
+        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+          {ANNUAL_CALENDAR.map((item) => {
+            const Icon = item.icon;
+            return (
+              <article
+                key={item.title}
+                className="flex flex-col justify-between overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest transition-all hover:border-secondary-fixed-dim hover:shadow-sm"
+              >
+                <div className="p-6">
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="rounded-md bg-surface-container px-2.5 py-1 text-xs font-semibold tabular-nums text-secondary">
+                      {item.period}
+                    </span>
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-container text-primary-container">
+                      <Icon size={19} strokeWidth={1.8} />
+                    </div>
+                  </div>
+
+                  <h3 className="font-title-lg mt-4 text-primary">
+                    {item.title}
+                  </h3>
+                  <p className="font-body-sm mt-2 text-on-surface-variant">
+                    {item.desc}
+                  </p>
                 </div>
-                <h3 className="font-headline-sm text-primary mb-2">{item.title}</h3>
-                <p className="font-body-md text-on-surface-variant">{item.desc}</p>
-              </div>
-              <div className="flex items-center justify-between pt-4 bg-surface-container-low -mx-7 -mb-7 px-7 py-4 rounded-b-xl">
-                <span className="font-label-md text-on-surface-variant uppercase">
-                  {item.footerTag}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onNavigate(item.route)}
-                  className="font-label-lg text-primary hover:text-secondary transition-colors inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <span>{item.cta}</span>
-                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                </button>
-              </div>
-            </article>
-          ))}
+
+                <div className="border-t border-outline-variant/50 bg-surface-container-low px-6 py-3.5">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(item.route)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary-container transition-colors hover:text-secondary"
+                  >
+                    <span>{item.cta}</span>
+                    <ArrowRight size={14} />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </section>
-    </div>
+    </main>
   );
 }

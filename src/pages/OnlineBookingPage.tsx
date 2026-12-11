@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -6,1281 +6,1547 @@ import {
   Check,
   CheckCircle2,
   Clock3,
-  FileText,
   Flower2,
-  Heart,
-  MapPin,
-  Phone,
-  ShieldCheck,
-  Star,
+  Info,
+  Loader2,
+  Minus,
+  Plus,
+  Search,
+  ShoppingCart,
+  Trash2,
   UserRound,
-  XCircle,
+  X,
 } from "lucide-react";
 
+import { TEMPLE_IMAGES } from "../data/templeData";
 import {
-  BOOKING_POOJA_OPTIONS,
-  NAKSHATRAS,
-  PoojaBookingRecord,
-  TEMPLE_IMAGES,
-} from "../data/templeData";
+  getDeities,
+  getNakshatras,
+  getOfferings,
+  type Deity,
+  type Nakshatra,
+  type Offering,
+} from "../services/templeService";
 
-interface OnlineBookingPageProps {
-  initialPoojaName?: string | null;
-  onCompleteBooking: (
-    booking: Omit<PoojaBookingRecord, "referenceId" | "createdAt">,
-  ) => PoojaBookingRecord;
+import {
+  getAvailability,
+  getCalendarAvailability,
+  type AvailabilitySlot,
+  type CalendarAvailabilityDay,
+} from "../services/bookingApi";
+
+const CART_STORAGE_KEY = "ayyappa-booking-cart";
+const CART_EXPIRY_KEY = "ayyappa-booking-cart-expiry";
+const CUSTOMER_ID_KEY = "sak_customer_id";
+const BOOKING_DRAFT_KEY = "ayyappa-booking-draft";
+const API_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:1337/api"
+).replace(/\/$/, "");
+const CART_TTL = 30 * 24 * 60 * 60 * 1000;
+
+interface CartSchedule {
+  scheduleId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  quantity: number;
+  available: number;
 }
 
-const STEP_LABELS = [
-  { step: 1, label: "Select Pooja", icon: Flower2 },
-  { step: 2, label: "Date & Time", icon: CalendarDays },
-  { step: 3, label: "Your Details", icon: UserRound },
-  { step: 4, label: "Review", icon: FileText },
-  { step: 5, label: "Confirmation", icon: CheckCircle2 },
-];
+interface BookingCartItem {
+  cartId: string;
+  offeringId: string;
+  offeringName: string;
+  deityName: string;
+  devoteeName: string;
+  nakshatraId: string;
+  nakshatraName: string;
+  schedules: CartSchedule[];
+  unitPrice: number;
+  total: number;
+}
 
-const TIME_SLOTS = [
-  {
-    value: "Morning (5:30 AM – 10:30 AM)",
-    title: "Morning",
-    hours: "5:30 AM – 10:30 AM",
-    description: "Morning temple session",
-  },
-  {
-    value: "Evening (5:00 PM – 8:30 PM)",
-    title: "Evening",
-    hours: "5:00 PM – 8:30 PM",
-    description: "Evening temple session",
-  },
-];
+interface BookingDraft {
+  selectedDeityId: string;
+  selectedOfferingId: string;
+  offeringSearch: string;
+  devoteeName: string;
+  nakshatraId: string;
+  selectedSchedules: CartSchedule[];
+}
+
+function readBookingDraft(): BookingDraft | null {
+  try {
+    const raw = localStorage.getItem(BOOKING_DRAFT_KEY);
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw) as Partial<BookingDraft>;
+    return {
+      selectedDeityId:
+        typeof parsed.selectedDeityId === "string"
+          ? parsed.selectedDeityId
+          : "",
+      selectedOfferingId:
+        typeof parsed.selectedOfferingId === "string"
+          ? parsed.selectedOfferingId
+          : "",
+      offeringSearch:
+        typeof parsed.offeringSearch === "string" ? parsed.offeringSearch : "",
+      devoteeName:
+        typeof parsed.devoteeName === "string" ? parsed.devoteeName : "",
+      nakshatraId:
+        typeof parsed.nakshatraId === "string" ? parsed.nakshatraId : "",
+      selectedSchedules: Array.isArray(parsed.selectedSchedules)
+        ? parsed.selectedSchedules
+        : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+function clearBookingDraft() {
+  try {
+    localStorage.removeItem(BOOKING_DRAFT_KEY);
+  } catch (error) {
+    console.error("Unable to clear booking draft:", error);
+  }
+}
+
+interface Props {
+  initialPoojaName?: string | null;
+  onCompleteBooking?: (...args: any[]) => any;
+}
 
 const inputClass =
-  "mt-2 w-full rounded-xl border border-[#DED3C0] bg-white px-4 py-3.5 text-sm text-[#292521] outline-none transition placeholder:text-[#A49A8B] focus:border-[#A77A23] focus:ring-2 focus:ring-[#C99A36]/20";
+  "mt-2 w-full rounded-xl border border-outline-variant bg-white px-4 py-3 text-sm font-medium text-on-surface outline-none transition placeholder:text-on-surface-variant/55 focus:border-secondary focus:ring-2 focus:ring-secondary-fixed-dim/35";
 
-const labelClass = "text-sm font-semibold text-[#39080D]";
+const labelClass =
+  "block text-xs font-bold uppercase tracking-wider text-primary";
 
-function getLocalDate(date: Date) {
+function localDate(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
-
   return `${year}-${month}-${day}`;
 }
 
 function formatDate(date: string) {
-  if (!date) return "To be confirmed";
-
   return new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
+    weekday: "short",
     day: "numeric",
-    month: "long",
+    month: "short",
     year: "numeric",
   });
 }
 
-export function OnlineBookingPage({
-  initialPoojaName,
-  onCompleteBooking,
-}: OnlineBookingPageProps) {
-  const [currentStep, setCurrentStep] = useState(1);
+function formatTime(value: string) {
+  if (!value) return "";
 
-  const [selectedPoojaName, setSelectedPoojaName] = useState("Ganapathy Homam");
+  const [hours, minutes] = value.split(":").map(Number);
+  const date = new Date();
+  date.setHours(hours, minutes, 0, 0);
 
-  const [poojaDate, setPoojaDate] = useState(() => {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    return getLocalDate(tomorrow);
+  return date.toLocaleTimeString("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function getDescriptionText(description: unknown): string {
+  if (typeof description === "string") return description;
+  if (!Array.isArray(description)) return "";
+
+  const collect = (nodes: unknown[]): string =>
+    nodes
+      .map((node) => {
+        if (!node || typeof node !== "object") return "";
+
+        const item = node as {
+          text?: unknown;
+          children?: unknown[];
+        };
+
+        return [
+          typeof item.text === "string" ? item.text : "",
+          Array.isArray(item.children) ? collect(item.children) : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+      })
+      .filter(Boolean)
+      .join(" ");
+
+  return collect(description).replace(/\s+/g, " ").trim();
+}
+
+function getCustomerCartKey(customerId: number) {
+  return `${CART_STORAGE_KEY}:${customerId}`;
+}
+
+function getCustomerCartExpiryKey(customerId: number) {
+  return `${CART_EXPIRY_KEY}:${customerId}`;
+}
+
+function readCart(customerId: number): BookingCartItem[] {
+  try {
+    const cartKey = getCustomerCartKey(customerId);
+    const expiryKey = getCustomerCartExpiryKey(customerId);
+    const expiry = Number(localStorage.getItem(expiryKey));
+
+    if (!expiry || Date.now() > expiry) {
+      localStorage.removeItem(cartKey);
+      localStorage.removeItem(expiryKey);
+      return [];
+    }
+
+    const parsed = JSON.parse(localStorage.getItem(cartKey) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCart(customerId: number, items: BookingCartItem[]) {
+  localStorage.setItem(getCustomerCartKey(customerId), JSON.stringify(items));
+  localStorage.setItem(
+    getCustomerCartExpiryKey(customerId),
+    String(Date.now() + CART_TTL),
+  );
+  window.dispatchEvent(new Event("booking-cart-updated"));
+}
+
+function createId() {
+  return (
+    globalThis.crypto?.randomUUID?.() ??
+    `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  );
+}
+
+export default function OnlineBookingPage({ initialPoojaName }: Props) {
+  const [savedDraft] = useState<BookingDraft | null>(readBookingDraft);
+
+  const [deities, setDeities] = useState<Deity[]>([]);
+  const [offerings, setOfferings] = useState<Offering[]>([]);
+  const [nakshatras, setNakshatras] = useState<Nakshatra[]>([]);
+
+  const [selectedDeityId, setSelectedDeityId] = useState(
+    () => savedDraft?.selectedDeityId || "",
+  );
+  const [selectedOfferingId, setSelectedOfferingId] = useState(
+    () => savedDraft?.selectedOfferingId || "",
+  );
+  const [offeringSearch, setOfferingSearch] = useState(
+    () => savedDraft?.offeringSearch || "",
+  );
+
+  const [loadingData, setLoadingData] = useState(true);
+  const [dataError, setDataError] = useState("");
+
+  // Devotee details
+  const [devoteeName, setDevoteeName] = useState(
+    () => savedDraft?.devoteeName || "",
+  );
+  const [nakshatraId, setNakshatraId] = useState(
+    () => savedDraft?.nakshatraId || "",
+  );
+
+  // Calendar availability
+  const [calendarDays, setCalendarDays] = useState<CalendarAvailabilityDay[]>(
+    [],
+  );
+  const [calendarLoading, setCalendarLoading] = useState(false);
+  const [calendarError, setCalendarError] = useState("");
+
+  // All saved date/time selections
+  const [selectedSchedules, setSelectedSchedules] = useState<CartSchedule[]>(
+    () => savedDraft?.selectedSchedules || [],
+  );
+
+  // Time popup
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [activeDate, setActiveDate] = useState("");
+  const [modalSlots, setModalSlots] = useState<AvailabilitySlot[]>([]);
+  const [modalLoading, setModalLoading] = useState(false);
+  const [modalError, setModalError] = useState("");
+  const [modalSelections, setModalSelections] = useState<
+    Record<string, CartSchedule>
+  >({});
+
+  const [formError, setFormError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [addingToCart, setAddingToCart] = useState(false);
+
+  const selectedOffering = offerings.find(
+    (item) => item.documentId === selectedOfferingId,
+  );
+  const selectedDeity = deities.find(
+    (item) => item.documentId === selectedDeityId,
+  );
+  const selectedNakshatra = nakshatras.find(
+    (item) => item.documentId === nakshatraId,
+  );
+
+  const imageBaseUrl = (
+    import.meta.env.VITE_STRAPI_URL || "http://localhost:1337"
+  ).replace(/\/$/, "");
+
+  const calendarDates = useMemo(
+    () =>
+      Array.from({ length: 30 }, (_, index) => {
+        const date = new Date();
+        date.setHours(0, 0, 0, 0);
+        date.setDate(date.getDate() + index);
+        return localDate(date);
+      }),
+    [],
+  );
+
+  const visibleOfferings = offerings.filter((offering) => {
+    const matchesDeity =
+      !selectedDeityId || offering.deity?.documentId === selectedDeityId;
+
+    return (
+      matchesDeity &&
+      offering.name.toLowerCase().includes(offeringSearch.toLowerCase())
+    );
   });
 
-  const [timeSlot, setTimeSlot] = useState(TIME_SLOTS[0].value);
+  const selectedDateSet = new Set(
+    selectedSchedules.map((schedule) => schedule.date),
+  );
 
-  const [devoteeName, setDevoteeName] = useState("");
-  const [devoteePhone, setDevoteePhone] = useState("");
-  const [devoteeEmail, setDevoteeEmail] = useState("");
-  const [devoteeCity, setDevoteeCity] = useState("K.K. Nagar, Chennai");
+  const totalAmount =
+    selectedSchedules.reduce((sum, schedule) => sum + schedule.quantity, 0) *
+    Number(selectedOffering?.price || 0);
 
-  const [gotra, setGotra] = useState("");
-  const [nakshatra, setNakshatra] = useState("Not Specified");
+  const totalDevotees = selectedSchedules.reduce(
+    (sum, schedule) => sum + schedule.quantity,
+    0,
+  );
 
-  const [formError, setFormError] = useState<string | null>(null);
-
-  const [confirmedRecord, setConfirmedRecord] =
-    useState<PoojaBookingRecord | null>(null);
-
-  const today = getLocalDate(new Date());
+  const currentStep = !selectedOfferingId
+    ? 1
+    : selectedSchedules.length === 0
+      ? 2
+      : 3;
 
   useEffect(() => {
-    if (!initialPoojaName) return;
+    const draft: BookingDraft = {
+      selectedDeityId,
+      selectedOfferingId,
+      offeringSearch,
+      devoteeName,
+      nakshatraId,
+      selectedSchedules,
+    };
 
-    const match = BOOKING_POOJA_OPTIONS.find(
-      (option) => option.name.toLowerCase() === initialPoojaName.toLowerCase(),
+    const hasDraft = Boolean(
+      draft.selectedOfferingId ||
+        draft.devoteeName.trim() ||
+        draft.nakshatraId ||
+        draft.selectedSchedules.length ||
+        draft.offeringSearch.trim(),
     );
 
-    setSelectedPoojaName(match?.name ?? initialPoojaName);
-    setCurrentStep(1);
-  }, [initialPoojaName]);
+    try {
+      if (!hasDraft) {
+        localStorage.removeItem(BOOKING_DRAFT_KEY);
+      } else {
+        localStorage.setItem(BOOKING_DRAFT_KEY, JSON.stringify(draft));
+      }
+    } catch (error) {
+      console.error("Unable to save booking draft:", error);
+    }
+  }, [
+    selectedDeityId,
+    selectedOfferingId,
+    offeringSearch,
+    devoteeName,
+    nakshatraId,
+    selectedSchedules,
+  ]);
 
-  const activePoojaOption = BOOKING_POOJA_OPTIONS.find(
-    (pooja) => pooja.name === selectedPoojaName,
-  ) ?? {
-    id: selectedPoojaName.toLowerCase().replace(/\s+/g, "-"),
-    name: selectedPoojaName,
-    categoryLabel: "Sacred Seva",
-    price: null,
-    priceLabel: "Contact Temple Office",
-  };
+  useEffect(() => {
+    let mounted = true;
 
-  const sankalpamSummary =
-    [gotra.trim(), nakshatra !== "Not Specified" ? nakshatra : ""]
-      .filter(Boolean)
-      .join(" • ") || "Not provided";
+    async function loadData() {
+      try {
+        setLoadingData(true);
+        setDataError("");
 
-  const validateDate = () => {
-    if (!poojaDate) {
-      setFormError("Please select your preferred pooja date.");
-      return false;
+        const [deityData, offeringData, nakshatraData] = await Promise.all([
+          getDeities(),
+          getOfferings(),
+          getNakshatras(),
+        ]);
+
+        if (!mounted) return;
+
+        setDeities(deityData);
+        setOfferings(offeringData);
+        setNakshatras(nakshatraData);
+
+        const matchingOffering = initialPoojaName
+          ? offeringData.find(
+              (item) =>
+                item.name.toLowerCase() === initialPoojaName.toLowerCase(),
+            )
+          : undefined;
+
+        if (matchingOffering) {
+          setSelectedOfferingId(matchingOffering.documentId);
+          setSelectedDeityId(
+            matchingOffering.deity?.documentId ||
+              deityData[0]?.documentId ||
+              "",
+          );
+        } else if (!savedDraft?.selectedDeityId) {
+          setSelectedDeityId(deityData[0]?.documentId || "");
+        }
+      } catch (error) {
+        if (!mounted) return;
+
+        setDataError(
+          error instanceof Error
+            ? error.message
+            : "Unable to load temple information.",
+        );
+      } finally {
+        if (mounted) setLoadingData(false);
+      }
     }
 
-    if (poojaDate < today) {
-      setFormError("Please select today or a future date.");
-      return false;
-    }
+    void loadData();
 
-    return true;
-  };
+    return () => {
+      mounted = false;
+    };
+  }, [initialPoojaName, savedDraft]);
 
-  const validateDevotee = () => {
-    if (!devoteeName.trim()) {
-      setFormError("Please enter your full name.");
-      return false;
-    }
-
-    const phone = devoteePhone.replace(/\D/g, "");
-
-    if (phone.length !== 10) {
-      setFormError("Please enter a valid 10-digit mobile number.");
-      return false;
-    }
-
-    if (
-      devoteeEmail.trim() &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(devoteeEmail.trim())
-    ) {
-      setFormError("Please enter a valid email address.");
-      return false;
-    }
-
-    return true;
-  };
-
-  const handleGoToStep = (targetStep: number) => {
-    setFormError(null);
-
-    if (targetStep > 1 && !validateDate()) {
-      setCurrentStep(2);
+  useEffect(() => {
+    if (!selectedOfferingId) {
+      setCalendarDays([]);
       return;
     }
 
-    if (targetStep >= 4 && !validateDevotee()) {
-      setCurrentStep(3);
-      return;
+    let mounted = true;
+
+    async function loadCalendar() {
+      try {
+        setCalendarLoading(true);
+        setCalendarError("");
+        setCalendarDays([]);
+
+        const result = await getCalendarAvailability(selectedOfferingId, 30);
+
+        if (mounted) setCalendarDays(result);
+      } catch (error) {
+        if (!mounted) return;
+
+        setCalendarError(
+          error instanceof Error
+            ? error.message
+            : "Unable to load available dates.",
+        );
+      } finally {
+        if (mounted) setCalendarLoading(false);
+      }
     }
 
-    setCurrentStep(targetStep);
+    void loadCalendar();
+
+    return () => {
+      mounted = false;
+    };
+  }, [selectedOfferingId]);
+
+  function resetSelection() {
+    setDevoteeName("");
+    setNakshatraId("");
+    setSelectedSchedules([]);
+    setActiveDate("");
+    setModalSlots([]);
+    setModalSelections({});
+    setIsModalOpen(false);
+    setFormError("");
+  }
+
+  function selectOffering(offering: Offering) {
+    resetSelection();
+    setSelectedOfferingId(offering.documentId);
+
+    if (offering.deity?.documentId) {
+      setSelectedDeityId(offering.deity.documentId);
+    }
+
+    setSuccessMessage("");
     window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  }
 
-  const handleConfirmBooking = () => {
-    setFormError(null);
+  function changeOffering() {
+    setSelectedOfferingId("");
+    resetSelection();
+    setCalendarDays([]);
+  }
 
-    if (!validateDate()) {
-      setCurrentStep(2);
+  async function openTimePopup(date: string) {
+    if (!devoteeName.trim()) {
+      setFormError("Please enter the devotee name first.");
+      document
+        .getElementById("devotee-details")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
 
-    if (!validateDevotee()) {
-      setCurrentStep(3);
+    if (!nakshatraId || !selectedNakshatra) {
+      setFormError("Please select Nakshatra before choosing dates.");
+      document
+        .getElementById("devotee-details")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
 
-    const saved = onCompleteBooking({
-      poojaName: activePoojaOption.name,
-      priceLabel: activePoojaOption.priceLabel,
-      date: poojaDate || "To be confirmed",
-      slot: timeSlot,
-      devoteeName: devoteeName.trim(),
-      phone: devoteePhone.trim(),
-      email: devoteeEmail.trim(),
-      city: devoteeCity.trim(),
-      gotra: gotra.trim(),
-      nakshatra,
+    setFormError("");
+    setModalError("");
+    setActiveDate(date);
+    setModalSlots([]);
+    setModalSelections({});
+
+    const existing: Record<string, CartSchedule> = {};
+
+    selectedSchedules
+      .filter((schedule) => schedule.date === date)
+      .forEach((schedule) => {
+        existing[schedule.scheduleId] = { ...schedule };
+      });
+
+    setModalSelections(existing);
+    setIsModalOpen(true);
+
+    try {
+      setModalLoading(true);
+
+      const result = await getAvailability(selectedOfferingId, date);
+
+      setModalSlots(
+        result.slots.filter((slot) => slot.isAvailable && slot.remaining > 0),
+      );
+    } catch (error) {
+      setModalError(
+        error instanceof Error ? error.message : "Unable to load time slots.",
+      );
+    } finally {
+      setModalLoading(false);
+    }
+  }
+
+  function toggleSlot(slot: AvailabilitySlot) {
+    setModalSelections((previous) => {
+      const next = { ...previous };
+
+      if (next[slot.documentId]) {
+        delete next[slot.documentId];
+      } else {
+        next[slot.documentId] = {
+          scheduleId: slot.documentId,
+          date: activeDate,
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+          quantity: 1,
+          available: slot.remaining,
+        };
+      }
+
+      return next;
+    });
+  }
+
+  function updateSlotQuantity(
+    scheduleId: string,
+    quantity: number,
+    maximum: number,
+  ) {
+    if (quantity < 1) return;
+
+    setModalSelections((previous) => ({
+      ...previous,
+      [scheduleId]: {
+        ...previous[scheduleId],
+        quantity: Math.min(quantity, maximum),
+      },
+    }));
+  }
+
+  function saveDateSlots() {
+    const schedules = Object.values(modalSelections);
+
+    if (schedules.length === 0) {
+      setModalError("Select at least one time slot.");
+      return;
+    }
+
+    const invalid = schedules.some(
+      (schedule) =>
+        schedule.quantity < 1 || schedule.quantity > schedule.available,
+    );
+
+    if (invalid) {
+      setModalError("Please check the quantity for each selected slot.");
+      return;
+    }
+
+    setSelectedSchedules((previous) => {
+      const otherDates = previous.filter(
+        (schedule) => schedule.date !== activeDate,
+      );
+
+      return [...otherDates, ...schedules].sort((a, b) => {
+        const dateOrder = a.date.localeCompare(b.date);
+        return dateOrder || a.startTime.localeCompare(b.startTime);
+      });
     });
 
-    setConfirmedRecord(saved);
-    setCurrentStep(5);
+    setIsModalOpen(false);
+    setModalError("");
+  }
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  function removeDate(date: string) {
+    setSelectedSchedules((previous) =>
+      previous.filter((schedule) => schedule.date !== date),
+    );
+  }
+
+  async function addToCart() {
+    setFormError("");
+    setSuccessMessage("");
+
+    if (!selectedOffering) {
+      setFormError("Please select an offering.");
+      return;
+    }
+
+    if (!devoteeName.trim()) {
+      setFormError("Please enter the devotee name.");
+      return;
+    }
+
+    if (!selectedNakshatra) {
+      setFormError("Please select Nakshatra.");
+      return;
+    }
+
+    if (selectedSchedules.length === 0) {
+      setFormError("Please select at least one date and time slot.");
+      return;
+    }
+
+    setAddingToCart(true);
+
+    try {
+      let response = await fetch(`${API_URL}/customers/me`, {
+        method: "GET",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+      });
+
+      if (response.status === 401) {
+        const refreshResponse = await fetch(`${API_URL}/customers/refresh`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+        });
+
+        if (refreshResponse.ok) {
+          response = await fetch(`${API_URL}/customers/me`, {
+            method: "GET",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+      }
+
+      if (!response.ok) {
+        sessionStorage.setItem("sak_auth_return_to", "#online-booking");
+        window.location.hash = "#profile";
+        return;
+      }
+
+      const authResult = await response.json();
+      const customerId = Number(authResult?.customer?.id);
+
+      if (!customerId) {
+        throw new Error("Unable to identify the logged-in customer.");
+      }
+
+      localStorage.setItem(CUSTOMER_ID_KEY, String(customerId));
+      const cart = readCart(customerId);
+
+      const newItem: BookingCartItem = {
+        cartId: createId(),
+        offeringId: selectedOffering.documentId,
+        offeringName: selectedOffering.name,
+        deityName:
+          selectedOffering.deity?.name || selectedDeity?.name || "Sri Ayyappa",
+        devoteeName: devoteeName.trim(),
+        nakshatraId: selectedNakshatra.documentId,
+        nakshatraName: selectedNakshatra.name,
+        schedules: selectedSchedules,
+        unitPrice: Number(selectedOffering.price),
+        total: totalAmount,
+      };
+
+      saveCart(customerId, [...cart, newItem]);
+      clearBookingDraft();
+
+      setSuccessMessage(
+        `${selectedOffering.name} added to your cart successfully.`,
+      );
+
+      setSelectedOfferingId("");
+      resetSelection();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "Unable to add the offering to cart.",
+      );
+    } finally {
+      setAddingToCart(false);
+    }
+  }
+
+  const imageUrl = (offering: Offering) => {
+    const url = offering.image?.url;
+    if (!url) return null;
+    return url.startsWith("http") ? url : `${imageBaseUrl}${url}`;
   };
-
-  const handleReset = () => {
-    setConfirmedRecord(null);
-    setFormError(null);
-    setCurrentStep(1);
-
-    setSelectedPoojaName("Ganapathy Homam");
-
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    setPoojaDate(getLocalDate(tomorrow));
-
-    setTimeSlot(TIME_SLOTS[0].value);
-
-    setDevoteeName("");
-    setDevoteePhone("");
-    setDevoteeEmail("");
-    setDevoteeCity("K.K. Nagar, Chennai");
-
-    setGotra("");
-    setNakshatra("Not Specified");
-  };
-
-  const selectedStep = STEP_LABELS.find((step) => step.step === currentStep);
 
   return (
-    <div className="flex mt-30 w-full flex-col bg-[#F8F3E9]">
-      {/* HERO SECTION */}
-      <section className="relative isolate min-h-[340px] overflow-hidden bg-[#39080D] md:min-h-[380px] lg:min-h-[420px]">
-        {/* Background image */}
-        <img
-          src={TEMPLE_IMAGES.bookingHero}
-          alt="Sri Ayyappa Kshetram temple"
-          className="absolute inset-0 -z-20 h-full w-full object-cover object-center brightness-110"
+    <main className="min-h-screen w-full bg-surface pb-20 text-on-surface">
+      {/* =====================================================
+          01. HERO BANNER WITH BACKGROUND PICTURE
+      ===================================================== */}
+      <section className="relative overflow-hidden border-b border-secondary-fixed-dim/25 bg-primary pt-24 pb-10 text-white sm:pt-28 sm:pb-12">
+        <div
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+          style={{
+            backgroundImage: `url("${TEMPLE_IMAGES.servicesHero}")`,
+          }}
+          aria-hidden="true"
         />
 
-        {/* Overall light tint */}
-        <div className="absolute inset-0 -z-10 bg-[#39080D]/10" />
+        {/* Left-only neutral scrim for crisp readability without darkening the full photo */}
+        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 via-55% to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-black/25 sm:hidden" />
 
-        {/* Text readability - left side only */}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#39080D]/75 via-[#39080D]/35 to-transparent" />
-
-        {/* Subtle bottom gradient */}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#39080D]/35 via-transparent to-transparent" />
-
-        {/* Gold bottom border */}
-        <div className="absolute bottom-0 left-0 h-1 w-full bg-gradient-to-r from-[#C99A36] via-[#E9B949] to-transparent" />
-
-        {/* Hero content */}
-        <div className="relative z-10 mx-auto grid min-h-[340px] max-w-7xl grid-cols-1 items-center gap-8 px-5 py-12 sm:px-8 md:min-h-[380px] md:grid-cols-[1fr_auto] md:py-14 lg:min-h-[420px] lg:px-10">
-          {/* Left content */}
-          <div className="max-w-3xl">
-            <div className="mb-5 flex items-center gap-3">
-              <span className="h-px w-10 bg-[#E9B949]" />
-
-              <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#E9B949]">
-                Sri Ayyappa Kshetram • Est. 1973
-              </span>
-            </div>
-
-            <h1 className="font-serif text-4xl font-bold leading-[1.15] text-[#FFF9ED] sm:text-5xl md:text-6xl lg:text-7xl">
-              Online Pooja
-              <span className="block text-[#E9B949]">Booking</span>
-            </h1>
-
-            <p className="mt-5 max-w-xl text-sm leading-7 text-white/95 sm:text-base md:text-lg">
-              Reserve your preferred pooja and offer your prayers at Sri Ayyappa
-              Kshetram.
-            </p>
-
-            <div className="mt-6 flex items-center gap-3">
-              <Flower2 size={19} className="text-[#E9B949]" />
-
-              <span className="font-serif text-base italic text-[#F5D58A]">
-                Swamiye Saranam Ayyappa
-              </span>
-            </div>
-          </div>
-
-          {/* Temple timings card */}
-          <div className="w-full max-w-sm rounded-2xl border border-[#C99A36]/50 bg-[#F8F3E9]/95 p-5 shadow-2xl backdrop-blur-md md:w-[290px]">
-            <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#681018] text-[#E9B949]">
-                <Clock3 size={24} />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/45 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-secondary-fixed-dim backdrop-blur-xs">
+                <span>Sri Ayyappa Kshetram</span>
+                <span>&bull;</span>
+                <span>K.K. Nagar</span>
               </div>
 
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#A77A23]">
-                  Temple Timings
-                </p>
+              <h1 className="font-display-lg mt-3 text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
+                Online Pooja Booking
+              </h1>
 
-                <p className="mt-1 text-sm font-bold text-[#39080D]">
-                  Daily Pooja Hours
-                </p>
-              </div>
+              <p className="font-body-md mt-2 max-w-xl text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)]">
+                Reserve sacred vazhipadu offerings, enter devotee sankalpam
+                details, and pick available dates and time slots.
+              </p>
             </div>
 
-            <div className="mt-5 space-y-3 border-t border-[#DED3C0] pt-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm text-[#665D52]">Morning</span>
-                <span className="text-sm font-bold text-[#39080D]">
-                  5:30 AM – 10:30 AM
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm text-[#665D52]">Evening</span>
-                <span className="text-sm font-bold text-[#39080D]">
-                  5:00 PM – 8:30 PM
-                </span>
-              </div>
-            </div>
-
-            <p className="mt-4 text-[11px] leading-5 text-[#817466]">
-              Please check with the temple office for special pooja timings.
-            </p>
+            {/* 3-Step Pill Bar */}
+            <ol className="flex items-center gap-2 rounded-xl border border-white/20 bg-black/50 p-2 text-xs font-semibold backdrop-blur-sm">
+              {[
+                { step: 1, label: "Select Pooja" },
+                { step: 2, label: "Devotee & Dates" },
+                { step: 3, label: "Add to Cart" },
+              ].map((item, idx) => {
+                const isDone = currentStep > item.step;
+                const isCurrent = currentStep === item.step;
+                return (
+                  <li key={item.step} className="flex items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors ${
+                        isCurrent
+                          ? "bg-secondary-fixed-dim font-bold text-on-secondary-fixed shadow-xs"
+                          : isDone
+                            ? "bg-white/15 text-secondary-fixed-dim"
+                            : "text-white/70"
+                      }`}
+                    >
+                      {isDone ? <Check size={13} /> : <span>{item.step}.</span>}
+                      <span>{item.label}</span>
+                    </span>
+                    {idx < 2 && <span className="h-3.5 w-px bg-white/20" />}
+                  </li>
+                );
+              })}
+            </ol>
           </div>
         </div>
       </section>
 
-      {/* BOOKING CONTENT */}
-      <section className="mx-auto flex w-full max-w-7xl flex-col gap-7 px-5 py-10 sm:px-8 md:py-14 lg:px-10">
-        {/* SIMPLE PROGRESS */}
-        <div className="rounded-2xl border border-[#E6DCC8] bg-white p-4 shadow-sm sm:p-6">
-          <div className="mb-5 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#A77A23]">
-                Your booking journey
-              </p>
-
-              <p className="mt-1 text-sm font-semibold text-[#39080D]">
-                Step {currentStep} of 5
-                <span className="font-normal text-[#817466]">
-                  {" "}
-                  • {selectedStep?.label}
-                </span>
-              </p>
-            </div>
-
-            <span className="text-sm font-bold tabular-nums text-[#681018]">
-              {Math.round((currentStep / 5) * 100)}%
-            </span>
-          </div>
-
-          <div className="mb-5 h-2 overflow-hidden rounded-full bg-[#EEE7DA]">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[#681018] to-[#C99A36] transition-all duration-500"
-              style={{ width: `${(currentStep / 5) * 100}%` }}
-            />
-          </div>
-
-          <div className="grid grid-cols-5 gap-2">
-            {STEP_LABELS.map((item) => {
-              const Icon = item.icon;
-              const isCurrent = currentStep === item.step;
-              const isPast = currentStep > item.step;
-
-              return (
+      <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-8 lg:px-12">
+        {/* ALERTS */}
+        {(formError || successMessage || dataError) && (
+          <div className="mb-6 space-y-3">
+            {formError && (
+              <div className="flex items-center gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3.5 text-sm font-medium text-red-900">
+                <Info size={18} className="shrink-0 text-red-600" />
+                <span className="flex-1">{formError}</span>
                 <button
-                  key={item.step}
                   type="button"
-                  disabled={item.step > currentStep || currentStep === 5}
-                  onClick={() => handleGoToStep(item.step)}
-                  className={`flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-3 text-center transition-all sm:flex-row sm:justify-center sm:gap-2 ${
-                    isCurrent
-                      ? "bg-[#681018] text-white shadow-md"
-                      : isPast
-                        ? "bg-[#F4EBDD] text-[#681018]"
-                        : "bg-[#F8F5EF] text-[#A49A8B]"
-                  }`}
+                  onClick={() => setFormError("")}
+                  className="cursor-pointer rounded-md p-1 hover:bg-red-100"
+                  aria-label="Dismiss error"
                 >
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                      isCurrent
-                        ? "bg-[#E9B949] text-[#39080D]"
-                        : isPast
-                          ? "bg-[#681018] text-white"
-                          : "bg-white text-[#817466]"
-                    }`}
-                  >
-                    {isPast ? <Check size={16} /> : <Icon size={16} />}
-                  </span>
-
-                  <span className="min-w-0">
-                    <span className="hidden text-[9px] font-bold uppercase tracking-wider sm:block">
-                      Step {item.step}
-                    </span>
-
-                    <span className="block text-[10px] font-bold leading-tight sm:text-xs">
-                      {item.label}
-                    </span>
-                  </span>
+                  <X size={16} />
                 </button>
-              );
-            })}
-          </div>
-        </div>
+              </div>
+            )}
 
-        {/* ERROR MESSAGE */}
-        {formError && (
-          <div
-            role="alert"
-            className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-800"
-          >
-            <XCircle size={20} className="mt-0.5 shrink-0" />
-            <span>{formError}</span>
+            {successMessage && (
+              <div className="flex items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3.5 text-sm font-semibold text-emerald-950">
+                <CheckCircle2
+                  size={18}
+                  className="shrink-0 text-emerald-700"
+                />
+                <span className="flex-1">{successMessage}</span>
+                <button
+                  type="button"
+                  onClick={() => setSuccessMessage("")}
+                  className="cursor-pointer rounded-md p-1 hover:bg-emerald-100"
+                  aria-label="Dismiss message"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            )}
+
+            {dataError && (
+              <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-3.5 text-sm font-medium text-red-800">
+                {dataError}
+              </div>
+            )}
           </div>
         )}
 
-        {/* FORM + SUMMARY */}
-        <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
-          {/* MAIN FORM */}
-          <div className="min-w-0 rounded-2xl border border-[#E6DCC8] bg-white p-5 shadow-sm sm:p-8 lg:col-span-8">
-            {/* STEP 1 - POOJA */}
-            {currentStep === 1 && (
-              <div className="space-y-7">
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#A77A23]">
-                    Step 01
-                  </span>
-
-                  <h2 className="mt-2 font-serif text-2xl font-bold text-[#39080D] sm:text-3xl">
-                    Choose Your Pooja
-                  </h2>
-
-                  <p className="mt-2 text-sm leading-6 text-[#817466]">
-                    Select the pooja or vazhipadu you wish to offer. You can
-                    review your selection before submitting.
+        {/* =====================================================
+            STEP 1: OFFERING SELECTION CATALOG
+        ===================================================== */}
+        {!selectedOfferingId && (
+          <div className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:gap-8">
+            {/* DEITY SIDEBAR */}
+            <aside className="lg:col-span-3">
+              <div className="overflow-hidden rounded-2xl border border-outline-variant/70 bg-surface-container-lowest shadow-xs lg:sticky lg:top-24">
+                <div className="bg-primary px-5 py-4 text-white">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-secondary-fixed-dim">
+                    Sanctum Filter
                   </p>
+                  <h2 className="mt-0.5 text-base font-bold">Select Deity</h2>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F8F3E9] p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#681018] text-[#E9B949]">
-                      <Flower2 size={20} />
-                    </div>
-
-                    <div>
-                      <p className="text-sm font-bold text-[#39080D]">
-                        Sacred Pooja Offerings
-                      </p>
-
-                      <p className="text-xs text-[#817466]">
-                        Choose one offering
-                      </p>
-                    </div>
-                  </div>
-
-                  <span className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#681018]">
-                    {BOOKING_POOJA_OPTIONS.length} Sevas
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {BOOKING_POOJA_OPTIONS.map((pooja) => {
-                    const isSelected = selectedPoojaName === pooja.name;
-
+                <div className="flex gap-2 overflow-x-auto p-3 lg:flex-col lg:gap-1.5 lg:overflow-visible">
+                  {deities.map((deity) => {
+                    const active = selectedDeityId === deity.documentId;
                     return (
                       <button
-                        key={pooja.id}
+                        key={deity.documentId}
                         type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => {
-                          setSelectedPoojaName(pooja.name);
-                          setFormError(null);
-                        }}
-                        className={`group rounded-xl border p-4 text-left transition-all ${
-                          isSelected
-                            ? "border-[#681018] bg-[#681018] text-white shadow-md ring-2 ring-[#681018]/10"
-                            : "border-[#E6DCC8] bg-[#FFFEFC] text-[#39080D] hover:border-[#C99A36] hover:bg-[#F8F3E9]"
+                        onClick={() => setSelectedDeityId(deity.documentId)}
+                        className={`flex shrink-0 cursor-pointer items-center justify-between rounded-xl px-4 py-3 text-left text-xs font-bold uppercase tracking-wide transition-all lg:w-full lg:text-sm ${
+                          active
+                            ? "bg-primary-container text-white shadow-sm"
+                            : "border border-outline-variant/60 bg-surface text-on-surface hover:border-secondary-fixed-dim hover:bg-surface-container-low lg:border-transparent lg:bg-transparent"
                         }`}
                       >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <span
-                              className={`text-[10px] font-bold uppercase tracking-wider ${
-                                isSelected ? "text-[#E9B949]" : "text-[#A77A23]"
-                              }`}
-                            >
-                              {pooja.categoryLabel}
-                            </span>
-
-                            <h3 className="mt-2 font-serif text-lg font-bold leading-snug">
-                              {pooja.name}
-                            </h3>
-                          </div>
-
-                          <span
-                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-                              isSelected
-                                ? "bg-[#E9B949] text-[#39080D]"
-                                : "border border-[#DED3C0] text-[#A49A8B]"
-                            }`}
-                          >
-                            {isSelected ? (
-                              <Check size={16} />
-                            ) : (
-                              <span className="h-2 w-2 rounded-full bg-current" />
-                            )}
-                          </span>
-                        </div>
-
-                        <div
-                          className={`mt-5 flex items-center justify-between border-t pt-3 ${
-                            isSelected ? "border-white/20" : "border-[#E6DCC8]"
+                        <span className="truncate">{deity.name}</span>
+                        <ArrowRight
+                          size={15}
+                          className={`hidden shrink-0 lg:inline ${
+                            active
+                              ? "text-secondary-fixed-dim"
+                              : "text-on-surface-variant/50"
                           }`}
-                        >
-                          <span
-                            className={`text-xs ${
-                              isSelected ? "text-white/70" : "text-[#817466]"
-                            }`}
-                          >
-                            Offering amount
-                          </span>
-
-                          <span
-                            className={`text-sm font-bold ${
-                              isSelected ? "text-[#E9B949]" : "text-[#681018]"
-                            }`}
-                          >
-                            {pooja.priceLabel}
-                          </span>
-                        </div>
+                        />
                       </button>
                     );
                   })}
                 </div>
+              </div>
+            </aside>
 
-                {!BOOKING_POOJA_OPTIONS.some(
-                  (pooja) => pooja.name === selectedPoojaName,
-                ) && (
-                  <div className="rounded-xl border border-[#C99A36] bg-[#F8F3E9] p-4">
-                    <p className="text-xs font-bold uppercase text-[#A77A23]">
-                      Selected from services
-                    </p>
+            {/* OFFERINGS SHOWCASE */}
+            <div className="min-w-0 lg:col-span-9">
+              {/* Active Deity & Search Header */}
+              <div className="flex flex-col justify-between gap-4 rounded-2xl border border-outline-variant/70 bg-surface-container-lowest p-5 shadow-xs sm:flex-row sm:items-center">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-secondary">
+                    Available Vazhipadu
+                  </p>
+                  <h2 className="font-headline-md mt-1 text-primary">
+                    {selectedDeity?.name || "All Offerings"}
+                  </h2>
+                  <p className="mt-0.5 text-xs font-medium text-on-surface-variant">
+                    {visibleOfferings.length} sacred offering
+                    {visibleOfferings.length === 1 ? "" : "s"} ready to book
+                  </p>
+                </div>
 
-                    <p className="mt-1 font-serif text-lg font-bold text-[#39080D]">
-                      {selectedPoojaName}
-                    </p>
-
-                    <p className="mt-1 text-sm text-[#817466]">
-                      {activePoojaOption.priceLabel}
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex justify-end border-t border-[#E6DCC8] pt-5">
-                  <button
-                    type="button"
-                    onClick={() => handleGoToStep(2)}
-                    className="inline-flex items-center gap-3 rounded-xl bg-[#681018] px-7 py-3.5 text-sm font-bold text-white transition hover:bg-[#39080D]"
-                  >
-                    Continue
-                    <ArrowRight size={18} />
-                  </button>
+                <div className="relative w-full sm:w-72">
+                  <Search
+                    size={16}
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-secondary"
+                  />
+                  <input
+                    type="search"
+                    value={offeringSearch}
+                    onChange={(event) => setOfferingSearch(event.target.value)}
+                    placeholder="Search pooja name..."
+                    className="w-full rounded-xl border border-outline-variant bg-surface py-2.5 pl-10 pr-4 text-sm font-medium text-on-surface outline-none transition placeholder:text-on-surface-variant/60 focus:border-secondary focus:bg-white focus:ring-2 focus:ring-secondary-fixed-dim/30"
+                  />
                 </div>
               </div>
-            )}
 
-            {/* STEP 2 - DATE AND TIME */}
-            {currentStep === 2 && (
-              <div className="space-y-7">
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#A77A23]">
-                    Step 02
-                  </span>
-
-                  <h2 className="mt-2 font-serif text-2xl font-bold text-[#39080D] sm:text-3xl">
-                    Choose Date & Time
-                  </h2>
-
-                  <p className="mt-2 text-sm leading-6 text-[#817466]">
-                    Select your preferred date and temple session. The temple
-                    office will confirm the final schedule.
+              {loadingData ? (
+                <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-outline-variant/70 bg-surface-container-lowest py-20 text-sm text-on-surface-variant">
+                  <Loader2 className="mb-3 animate-spin text-primary-container" />
+                  Loading temple offerings...
+                </div>
+              ) : visibleOfferings.length === 0 ? (
+                <div className="mt-6 rounded-2xl border border-dashed border-outline-variant bg-surface-container-lowest p-14 text-center">
+                  <Flower2
+                    className="mx-auto mb-3 text-secondary"
+                    size={32}
+                    strokeWidth={1.6}
+                  />
+                  <p className="font-title-lg text-primary">
+                    No offerings found
+                  </p>
+                  <p className="mt-1 text-xs text-on-surface-variant">
+                    Try another search keyword or switch deities.
                   </p>
                 </div>
+              ) : (
+                <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-2">
+                  {visibleOfferings.map((offering) => (
+                    <article
+                      key={offering.documentId}
+                      className="group flex flex-col overflow-hidden rounded-xl border border-outline-variant/80 bg-surface-container-lowest shadow-xs transition-all hover:border-secondary hover:shadow-md sm:flex-row"
+                    >
+                      {/* Medium Left Image */}
+                      <div className="flex h-40 w-full shrink-0 items-center justify-center overflow-hidden border-b border-outline-variant/50 bg-surface-container-low sm:h-auto sm:w-40 sm:border-b-0 sm:border-r">
+                        {imageUrl(offering) ? (
+                          <img
+                            src={imageUrl(offering)!}
+                            alt={
+                              offering.image?.alternativeText || offering.name
+                            }
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <Flower2
+                            size={30}
+                            strokeWidth={1.5}
+                            className="text-secondary"
+                          />
+                        )}
+                      </div>
 
-                <div>
-                  <label htmlFor="pooja-date" className={labelClass}>
-                    Preferred Pooja Date
-                  </label>
+                      {/* Compact Right Details */}
+                      <div className="flex min-w-0 flex-1 flex-col justify-between p-4">
+                        <div>
+                          <span className="inline-block rounded bg-surface-container px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-secondary">
+                            {offering.deity?.name ||
+                              selectedDeity?.name ||
+                              "Sri Ayyappa"}
+                          </span>
 
-                  <div className="relative">
-                    <CalendarDays
-                      size={19}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-[#A77A23]"
-                    />
+                          <h3 className="mt-1.5 text-base font-bold leading-snug text-primary">
+                            {offering.name}
+                          </h3>
 
-                    <input
-                      id="pooja-date"
-                      type="date"
-                      min={today}
-                      value={poojaDate}
-                      onChange={(event) => {
-                        setPoojaDate(event.target.value);
-                        setFormError(null);
-                      }}
-                      className={`${inputClass} pl-12`}
-                    />
-                  </div>
+                          <p className="mt-1 line-clamp-2 text-xs leading-5 text-on-surface-variant">
+                            {getDescriptionText(offering.description) ||
+                              "Traditional temple offering conducted with Vedic and Tantric rituals."}
+                          </p>
+                        </div>
 
-                  <p className="mt-2 text-xs leading-5 text-[#817466]">
-                    Your selected date is a preference and is subject to temple
-                    schedule confirmation.
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className={labelClass}>Preferred Time</h3>
-
-                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {TIME_SLOTS.map((slot) => {
-                      const isSelected = timeSlot === slot.value;
-
-                      return (
-                        <button
-                          key={slot.value}
-                          type="button"
-                          aria-pressed={isSelected}
-                          onClick={() => setTimeSlot(slot.value)}
-                          className={`rounded-xl border p-5 text-left transition-all ${
-                            isSelected
-                              ? "border-[#681018] bg-[#681018] text-white shadow-md"
-                              : "border-[#E6DCC8] bg-[#FFFEFC] text-[#39080D] hover:border-[#C99A36]"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              <span
-                                className={`flex h-10 w-10 items-center justify-center rounded-lg ${
-                                  isSelected
-                                    ? "bg-white/10 text-[#E9B949]"
-                                    : "bg-[#F8F3E9] text-[#A77A23]"
-                                }`}
-                              >
-                                <Clock3 size={21} />
-                              </span>
-
-                              <span className="font-serif text-lg font-bold">
-                                {slot.title}
-                              </span>
-                            </div>
-
-                            {isSelected && (
-                              <CheckCircle2
-                                size={21}
-                                className="text-[#E9B949]"
-                              />
-                            )}
-                          </div>
-
-                          <p
-                            className={`mt-4 text-sm font-bold ${
-                              isSelected ? "text-[#E9B949]" : "text-[#681018]"
-                            }`}
-                          >
-                            {slot.hours}
+                        <div className="mt-3 flex items-center justify-between gap-3 border-t border-outline-variant/50 pt-3">
+                          <p className="text-lg font-extrabold tabular-nums text-primary-container">
+                            ₹{Number(offering.price).toLocaleString("en-IN")}
                           </p>
 
-                          <p
-                            className={`mt-1 text-xs ${
-                              isSelected ? "text-white/65" : "text-[#817466]"
-                            }`}
+                          <button
+                            type="button"
+                            onClick={() => selectOffering(offering)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary-container px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-primary"
                           >
-                            {slot.description}
-                          </p>
-                        </button>
-                      );
-                    })}
-                  </div>
+                            <span>Book Pooja</span>
+                            <ArrowRight size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
                 </div>
+              )}
+            </div>
+          </div>
+        )}
 
-                <div className="flex flex-col-reverse justify-between gap-3 border-t border-[#E6DCC8] pt-5 sm:flex-row">
-                  <button
-                    type="button"
-                    onClick={() => handleGoToStep(1)}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DED3C0] px-6 py-3.5 text-sm font-bold text-[#681018] transition hover:bg-[#F8F3E9]"
-                  >
-                    <ArrowLeft size={17} />
-                    Back
-                  </button>
+        {/* =====================================================
+            STEP 2 & 3: BOLD SPLIT BOOKING WORKSPACE
+        ===================================================== */}
+        {selectedOffering && (
+          <div>
+            <button
+              type="button"
+              onClick={changeOffering}
+              className="mb-6 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-outline-variant/70 bg-surface-container-lowest px-4 py-2 text-xs font-bold uppercase tracking-wider text-primary transition-colors hover:border-secondary hover:bg-surface-container-low"
+            >
+              <ArrowLeft size={15} />
+              <span>Change Offering</span>
+            </button>
 
-                  <button
-                    type="button"
-                    onClick={() => handleGoToStep(3)}
-                    className="inline-flex items-center justify-center gap-3 rounded-xl bg-[#681018] px-7 py-3.5 text-sm font-bold text-white transition hover:bg-[#39080D]"
-                  >
-                    Continue
-                    <ArrowRight size={18} />
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* STEP 3 - DEVOTEE DETAILS */}
-            {currentStep === 3 && (
-              <div className="space-y-7">
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#A77A23]">
-                    Step 03
-                  </span>
-
-                  <h2 className="mt-2 font-serif text-2xl font-bold text-[#39080D] sm:text-3xl">
-                    Your Details
-                  </h2>
-
-                  <p className="mt-2 text-sm leading-6 text-[#817466]">
-                    Please provide your contact details so the temple office can
-                    reach you about your booking.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="booking-name" className={labelClass}>
-                      Full Name <span className="text-red-600">*</span>
-                    </label>
-
-                    <input
-                      id="booking-name"
-                      type="text"
-                      autoComplete="name"
-                      value={devoteeName}
-                      onChange={(event) => setDevoteeName(event.target.value)}
-                      placeholder="Enter your full name"
-                      className={inputClass}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="booking-phone" className={labelClass}>
-                      Mobile Number <span className="text-red-600">*</span>
-                    </label>
-
-                    <div className="relative">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-[#817466]">
-                        +91
-                      </span>
-
-                      <input
-                        id="booking-phone"
-                        type="tel"
-                        inputMode="numeric"
-                        autoComplete="tel-national"
-                        maxLength={10}
-                        value={devoteePhone}
-                        onChange={(event) =>
-                          setDevoteePhone(
-                            event.target.value.replace(/\D/g, "").slice(0, 10),
-                          )
-                        }
-                        placeholder="10-digit mobile number"
-                        className={`${inputClass} pl-14`}
-                      />
+            <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12 lg:gap-8">
+              {/* LEFT COLUMN: DEVOTEE DETAILS + CALENDAR */}
+              <div className="space-y-7 lg:col-span-8">
+                {/* 1. Devotee Details */}
+                <div
+                  id="devotee-details"
+                  className="overflow-hidden rounded-2xl border border-outline-variant/70 bg-surface-container-lowest shadow-xs"
+                >
+                  <div className="flex items-center gap-3.5 border-b border-outline-variant/50 bg-surface-container-low px-6 py-4">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-container text-white">
+                      <UserRound size={19} />
                     </div>
-
-                    <p className="mt-1 text-xs text-[#817466]">
-                      Enter your 10-digit Indian mobile number.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label htmlFor="booking-email" className={labelClass}>
-                      Email Address
-                      <span className="ml-1 font-normal text-[#817466]">
-                        (Optional)
-                      </span>
-                    </label>
-
-                    <input
-                      id="booking-email"
-                      type="email"
-                      autoComplete="email"
-                      value={devoteeEmail}
-                      onChange={(event) => setDevoteeEmail(event.target.value)}
-                      placeholder="you@example.com"
-                      className={inputClass}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="booking-city" className={labelClass}>
-                      City / Locality
-                    </label>
-
-                    <input
-                      id="booking-city"
-                      type="text"
-                      autoComplete="address-level2"
-                      value={devoteeCity}
-                      onChange={(event) => setDevoteeCity(event.target.value)}
-                      placeholder="Enter your city"
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
-
-                {/* OPTIONAL SANKALPAM DETAILS */}
-                <div className="rounded-xl border border-[#E6DCC8] bg-[#F8F3E9] p-5 sm:p-6">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#681018] text-[#E9B949]">
-                      <Star size={20} />
-                    </div>
-
                     <div>
-                      <h3 className="font-serif text-lg font-bold text-[#39080D]">
-                        Sankalpam Details
-                      </h3>
-
-                      <p className="mt-1 text-xs leading-5 text-[#817466]">
-                        Gotra and birth star are optional. You may leave these
-                        fields blank if you do not know them.
+                      <h2 className="font-title-lg text-primary">
+                        Step 1 &bull; Devotee Sankalpam Details
+                      </h2>
+                      <p className="text-xs text-on-surface-variant">
+                        Enter the devotee&apos;s name and Nakshatra before
+                        picking dates.
                       </p>
                     </div>
                   </div>
 
-                  <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-5 p-6 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="booking-gotra" className={labelClass}>
-                        Gotra
-                        <span className="ml-1 font-normal text-[#817466]">
-                          (Optional)
-                        </span>
+                      <label className={labelClass}>
+                        Devotee Name <span className="text-red-600">*</span>
                       </label>
-
                       <input
-                        id="booking-gotra"
                         type="text"
-                        value={gotra}
-                        onChange={(event) => setGotra(event.target.value)}
-                        placeholder="Enter your Gotra"
+                        value={devoteeName}
+                        onChange={(event) => setDevoteeName(event.target.value)}
+                        placeholder="Enter devotee full name"
                         className={inputClass}
+                        maxLength={100}
                       />
                     </div>
 
                     <div>
-                      <label htmlFor="booking-nakshatra" className={labelClass}>
-                        Birth Star / Nakshatra
+                      <label className={labelClass}>
+                        Nakshatra (Birth Star){" "}
+                        <span className="text-red-600">*</span>
                       </label>
-
                       <select
-                        id="booking-nakshatra"
-                        value={nakshatra}
-                        onChange={(event) => setNakshatra(event.target.value)}
+                        value={nakshatraId}
+                        onChange={(event) => setNakshatraId(event.target.value)}
                         className={inputClass}
                       >
-                        <option value="Not Specified">
-                          Select your birth star
-                        </option>
-
-                        {NAKSHATRAS.map((star) => (
-                          <option key={star} value={star}>
-                            {star}
+                        <option value="">Select Nakshatra</option>
+                        {nakshatras.map((item) => (
+                          <option key={item.documentId} value={item.documentId}>
+                            {item.name}
                           </option>
                         ))}
                       </select>
+
+                      {nakshatras.length === 0 && !loadingData && (
+                        <p className="mt-1.5 text-xs font-medium text-red-600">
+                          No active Nakshatras found in Strapi.
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex flex-col-reverse justify-between gap-3 border-t border-[#E6DCC8] pt-5 sm:flex-row">
-                  <button
-                    type="button"
-                    onClick={() => handleGoToStep(2)}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DED3C0] px-6 py-3.5 text-sm font-bold text-[#681018] transition hover:bg-[#F8F3E9]"
-                  >
-                    <ArrowLeft size={17} />
-                    Back
-                  </button>
+                {/* 2. Choose Pooja Dates */}
+                <div className="overflow-hidden rounded-2xl border border-outline-variant/70 bg-surface-container-lowest shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-outline-variant/50 bg-surface-container-low px-6 py-4">
+                    <div className="flex items-center gap-3.5">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-container text-white">
+                        <CalendarDays size={19} />
+                      </div>
+                      <div>
+                        <h2 className="font-title-lg text-primary">
+                          Step 2 &bull; Choose Pooja Dates
+                        </h2>
+                        <p className="text-xs text-on-surface-variant">
+                          Select multiple dates and choose time slots for each.
+                        </p>
+                      </div>
+                    </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleGoToStep(4)}
-                    className="inline-flex items-center justify-center gap-3 rounded-xl bg-[#681018] px-7 py-3.5 text-sm font-bold text-white transition hover:bg-[#39080D]"
-                  >
-                    Review Booking
-                    <ArrowRight size={18} />
-                  </button>
+                    <div className="flex items-center gap-4 text-xs font-semibold text-on-surface-variant">
+                      <span className="flex items-center gap-1.5">
+                        <span className="h-3 w-3 rounded-sm border border-secondary bg-white" />
+                        Available
+                      </span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="h-3 w-3 rounded-sm bg-primary-container" />
+                        Selected
+                      </span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="h-3 w-3 rounded-sm bg-surface-dim" />
+                        Full
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-6">
+                    {!devoteeName.trim() || !nakshatraId ? (
+                      <div className="rounded-xl border border-dashed border-secondary-fixed-dim bg-surface p-8 text-center text-sm font-medium text-on-surface-variant">
+                        Fill in Devotee Name and Nakshatra above to view
+                        available dates.
+                      </div>
+                    ) : calendarLoading ? (
+                      <div className="flex items-center justify-center gap-2.5 rounded-xl bg-surface p-10 text-sm font-medium text-on-surface-variant">
+                        <Loader2
+                          className="animate-spin text-primary-container"
+                          size={19}
+                        />
+                        Checking 30-day slot availability...
+                      </div>
+                    ) : calendarError ? (
+                      <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm font-medium text-red-800">
+                        {calendarError}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 md:grid-cols-6">
+                        {calendarDates.map((date) => {
+                          const day = calendarDays.find(
+                            (item) => item.date === date,
+                          );
+                          const available = day?.isAvailable === true;
+                          const selected = selectedDateSet.has(date);
+                          const dateObject = new Date(`${date}T00:00:00`);
+
+                          return (
+                            <button
+                              key={date}
+                              type="button"
+                              disabled={!available}
+                              onClick={() => void openTimePopup(date)}
+                              className={`relative flex flex-col items-center rounded-xl border p-3 text-center transition-all ${
+                                selected
+                                  ? "cursor-pointer border-primary-container bg-primary-container text-white shadow-md"
+                                  : available
+                                    ? "cursor-pointer border-outline-variant bg-white text-primary hover:-translate-y-0.5 hover:border-secondary hover:bg-surface-container-low hover:shadow-xs"
+                                    : "cursor-not-allowed border-outline-variant/30 bg-surface-container/60 text-on-surface-variant/40"
+                              }`}
+                            >
+                              {selected && (
+                                <CheckCircle2
+                                  size={14}
+                                  className="absolute right-1.5 top-1.5 text-secondary-fixed-dim"
+                                />
+                              )}
+                              <span className="text-[10px] font-bold uppercase tracking-wider opacity-80">
+                                {dateObject.toLocaleDateString("en-IN", {
+                                  weekday: "short",
+                                })}
+                              </span>
+                              <span className="mt-1 text-xl font-extrabold tabular-nums">
+                                {dateObject.getDate()}
+                              </span>
+                              <span className="text-[11px] font-medium opacity-80">
+                                {dateObject.toLocaleDateString("en-IN", {
+                                  month: "short",
+                                })}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
-            )}
 
-            {/* STEP 4 - REVIEW */}
-            {currentStep === 4 && (
-              <div className="space-y-7">
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#A77A23]">
-                    Step 04
-                  </span>
-
-                  <h2 className="mt-2 font-serif text-2xl font-bold text-[#39080D] sm:text-3xl">
-                    Review Your Booking
-                  </h2>
-
-                  <p className="mt-2 text-sm leading-6 text-[#817466]">
-                    Please check your details carefully before submitting your
-                    pooja request.
-                  </p>
-                </div>
-
-                <div className="overflow-hidden rounded-xl border border-[#E6DCC8]">
-                  <div className="bg-[#681018] p-5 text-white">
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#E9B949]">
-                      Selected Pooja
-                    </p>
-
-                    <h3 className="mt-2 font-serif text-2xl font-bold">
-                      {activePoojaOption.name}
+              {/* RIGHT COLUMN: BOLD STICKY BOOKING SUMMARY */}
+              <aside className="lg:sticky lg:top-24 lg:col-span-4">
+                <div className="overflow-hidden rounded-2xl border border-outline-variant/80 bg-surface-container-lowest shadow-md">
+                  <div className="bg-primary p-6 text-white">
+                    <span className="inline-block rounded bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-secondary-fixed-dim">
+                      {selectedOffering.deity?.name || "Sri Ayyappa"}
+                    </span>
+                    <h3 className="font-headline-sm mt-2 text-white">
+                      {selectedOffering.name}
                     </h3>
-
-                    <p className="mt-2 text-sm text-white/75">
-                      {activePoojaOption.categoryLabel}
-                    </p>
-
-                    <p className="mt-3 text-lg font-bold text-[#E9B949]">
-                      {activePoojaOption.priceLabel}
+                    <p className="mt-2 text-sm text-white/85">
+                      <span className="text-xl font-extrabold tabular-nums text-secondary-fixed-dim">
+                        ₹{Number(selectedOffering.price).toLocaleString("en-IN")}
+                      </span>{" "}
+                      per devotee
                     </p>
                   </div>
 
-                  <div className="divide-y divide-[#E6DCC8]">
-                    <div className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2">
-                      <div>
-                        <p className="text-xs font-semibold uppercase text-[#817466]">
-                          Preferred Date
-                        </p>
-
-                        <p className="mt-1 text-sm font-bold text-[#39080D]">
-                          {formatDate(poojaDate)}
-                        </p>
-                      </div>
-
-                      <div>
-                        <p className="text-xs font-semibold uppercase text-[#817466]">
-                          Preferred Time
-                        </p>
-
-                        <p className="mt-1 text-sm font-bold text-[#39080D]">
-                          {timeSlot}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2">
-                      <div>
-                        <p className="text-xs font-semibold uppercase text-[#817466]">
+                  <div className="p-6">
+                    <div className="space-y-2.5 border-b border-outline-variant/60 pb-4 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-on-surface-variant">
                           Devotee Name
-                        </p>
+                        </span>
+                        <span className="font-bold text-primary">
+                          {devoteeName.trim() || "—"}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-on-surface-variant">
+                          Nakshatra
+                        </span>
+                        <span className="font-bold text-primary">
+                          {selectedNakshatra?.name || "—"}
+                        </span>
+                      </div>
+                    </div>
 
-                        <p className="mt-1 text-sm font-bold text-[#39080D]">
-                          {devoteeName}
-                        </p>
+                    <div className="py-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-secondary">
+                          Selected Schedules
+                        </span>
+                        {totalDevotees > 0 && (
+                          <span className="rounded-full bg-secondary-fixed px-2.5 py-0.5 text-[11px] font-bold text-on-secondary-fixed">
+                            {totalDevotees} devotee
+                            {totalDevotees === 1 ? "" : "s"}
+                          </span>
+                        )}
                       </div>
 
-                      <div>
-                        <p className="text-xs font-semibold uppercase text-[#817466]">
-                          Mobile Number
+                      {selectedSchedules.length === 0 ? (
+                        <p className="mt-3 rounded-xl border border-dashed border-outline-variant bg-surface p-4 text-center text-xs text-on-surface-variant">
+                          Select a date on the calendar to choose time slots.
                         </p>
+                      ) : (
+                        <div className="mt-3 max-h-64 space-y-2.5 overflow-y-auto pr-1">
+                          {[...selectedDateSet].sort().map((date) => {
+                            const dateSchedules = selectedSchedules.filter(
+                              (schedule) => schedule.date === date,
+                            );
 
-                        <p className="mt-1 text-sm font-bold text-[#39080D]">
-                          +91 {devoteePhone}
-                        </p>
+                            return (
+                              <div
+                                key={date}
+                                className="rounded-xl border border-outline-variant/60 bg-surface p-3.5"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => void openTimePopup(date)}
+                                    className="cursor-pointer text-left text-xs font-bold text-primary hover:underline"
+                                  >
+                                    {formatDate(date)}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => removeDate(date)}
+                                    className="cursor-pointer rounded p-1 text-red-600 hover:bg-red-50"
+                                    aria-label={`Remove ${date}`}
+                                  >
+                                    <Trash2 size={14} />
+                                  </button>
+                                </div>
+
+                                <div className="mt-2 space-y-1.5">
+                                  {dateSchedules.map((schedule) => (
+                                    <div
+                                      key={schedule.scheduleId}
+                                      className="flex items-center justify-between text-xs text-on-surface-variant"
+                                    >
+                                      <span>
+                                        {formatTime(schedule.startTime)} &times;{" "}
+                                        {schedule.quantity}
+                                      </span>
+                                      <span className="font-bold tabular-nums text-primary">
+                                        ₹
+                                        {(
+                                          schedule.quantity *
+                                          Number(selectedOffering.price)
+                                        ).toLocaleString("en-IN")}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="border-t border-outline-variant/60 pt-4">
+                      <div className="flex items-baseline justify-between">
+                        <span className="text-sm font-bold text-primary">
+                          Total Amount
+                        </span>
+                        <span className="text-3xl font-extrabold tabular-nums text-primary-container">
+                          ₹{totalAmount.toLocaleString("en-IN")}
+                        </span>
                       </div>
 
-                      <div>
-                        <p className="text-xs font-semibold uppercase text-[#817466]">
-                          Email Address
-                        </p>
-
-                        <p className="mt-1 break-all text-sm font-bold text-[#39080D]">
-                          {devoteeEmail || "Not provided"}
-                        </p>
-                      </div>
-
-                      <div>
-                        <p className="text-xs font-semibold uppercase text-[#817466]">
-                          City / Locality
-                        </p>
-
-                        <p className="mt-1 text-sm font-bold text-[#39080D]">
-                          {devoteeCity || "Not provided"}
-                        </p>
-                      </div>
-
-                      <div className="sm:col-span-2">
-                        <p className="text-xs font-semibold uppercase text-[#817466]">
-                          Gotra & Birth Star
-                        </p>
-
-                        <p className="mt-1 text-sm font-bold text-[#39080D]">
-                          {sankalpamSummary}
-                        </p>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={addToCart}
+                        disabled={
+                          addingToCart || selectedSchedules.length === 0
+                        }
+                        className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary-container px-6 py-4 text-sm font-bold uppercase tracking-wider text-white shadow-sm transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        <ShoppingCart size={18} />
+                        <span>
+                          {addingToCart ? "Adding to Cart..." : "Add to Cart"}
+                        </span>
+                      </button>
                     </div>
                   </div>
                 </div>
-
-                <div className="flex items-start gap-3 rounded-xl bg-[#F8F3E9] p-4">
-                  <ShieldCheck
-                    size={21}
-                    className="mt-0.5 shrink-0 text-[#A77A23]"
-                  />
-
-                  <p className="text-xs leading-6 text-[#665D52]">
-                    By submitting, you are sending a booking request to the
-                    temple office. The temple team will contact you to confirm
-                    the schedule and offering details.
-                  </p>
-                </div>
-
-                <div className="flex flex-col-reverse justify-between gap-3 border-t border-[#E6DCC8] pt-5 sm:flex-row">
-                  <button
-                    type="button"
-                    onClick={() => handleGoToStep(3)}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DED3C0] px-6 py-3.5 text-sm font-bold text-[#681018] transition hover:bg-[#F8F3E9]"
-                  >
-                    <ArrowLeft size={17} />
-                    Edit Details
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleConfirmBooking}
-                    className="inline-flex items-center justify-center gap-3 rounded-xl bg-[#681018] px-7 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#39080D]"
-                  >
-                    Submit Booking Request
-                    <CheckCircle2 size={18} />
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* STEP 5 - CONFIRMATION */}
-            {currentStep === 5 && (
-              <div className="flex flex-col items-center py-8 text-center sm:py-12">
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#E9F5E9] text-[#287A3D]">
-                  <CheckCircle2 size={48} />
-                </div>
-
-                <span className="mt-7 text-xs font-bold uppercase tracking-[0.2em] text-[#A77A23]">
-                  Booking Request Submitted
-                </span>
-
-                <h2 className="mt-3 font-serif text-3xl font-bold text-[#39080D] sm:text-4xl">
-                  Swamiye Saranam Ayyappa
-                </h2>
-
-                <p className="mt-4 max-w-lg text-sm leading-7 text-[#817466]">
-                  Thank you, {confirmedRecord?.devoteeName || devoteeName}. Your
-                  pooja booking request has been recorded. The temple office
-                  will contact you to confirm the final schedule and offering
-                  details.
-                </p>
-
-                <div className="mt-8 w-full max-w-md rounded-2xl border border-[#E6DCC8] bg-[#F8F3E9] p-6 text-left">
-                  <div className="flex items-center justify-between gap-3 border-b border-[#DED3C0] pb-4">
-                    <span className="text-xs font-semibold uppercase text-[#817466]">
-                      Booking Reference
-                    </span>
-
-                    <span className="text-sm font-bold text-[#681018]">
-                      {confirmedRecord?.referenceId ?? "Unavailable"}
-                    </span>
-                  </div>
-
-                  <div className="mt-4 space-y-4">
-                    <div>
-                      <p className="text-xs text-[#817466]">Selected Pooja</p>
-
-                      <p className="mt-1 text-sm font-bold text-[#39080D]">
-                        {confirmedRecord?.poojaName ?? activePoojaOption.name}
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="text-xs text-[#817466]">Preferred Date</p>
-
-                      <p className="mt-1 text-sm font-bold text-[#39080D]">
-                        {formatDate(confirmedRecord?.date ?? poojaDate)}
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="text-xs text-[#817466]">Preferred Time</p>
-
-                      <p className="mt-1 text-sm font-bold text-[#39080D]">
-                        {confirmedRecord?.slot ?? timeSlot}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-6 flex max-w-md items-start gap-3 rounded-xl border border-[#C99A36]/30 bg-white p-4 text-left">
-                  <Phone size={19} className="mt-0.5 shrink-0 text-[#A77A23]" />
-
-                  <p className="text-xs leading-6 text-[#665D52]">
-                    Please wait for the temple office to contact you regarding
-                    confirmation. Your request is not a confirmed appointment
-                    until the temple office confirms it.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="mt-8 inline-flex items-center gap-3 rounded-xl bg-[#681018] px-7 py-3.5 text-sm font-bold text-white transition hover:bg-[#39080D]"
-                >
-                  <Heart size={17} />
-                  Book Another Pooja
-                </button>
-              </div>
-            )}
+              </aside>
+            </div>
           </div>
+        )}
 
-          {/* BOOKING SUMMARY */}
-          {currentStep !== 5 && (
-            <aside className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-[140px] lg:col-span-4">
-              <div className="overflow-hidden rounded-2xl border border-[#E6DCC8] bg-white shadow-sm">
-                <div className="flex items-center justify-between border-b border-[#E6DCC8] px-5 py-4">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#A77A23]">
-                      Your Selection
-                    </p>
-
-                    <h3 className="mt-1 font-serif text-xl font-bold text-[#39080D]">
-                      Booking Summary
-                    </h3>
-                  </div>
-
-                  <FileText size={22} className="text-[#681018]" />
-                </div>
-
-                <div className="space-y-5 p-5">
-                  <div className="rounded-xl bg-[#681018] p-5 text-white">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#E9B949]">
-                      Selected Pooja
-                    </p>
-
-                    <h4 className="mt-2 font-serif text-xl font-bold">
-                      {activePoojaOption.name}
-                    </h4>
-
-                    <p className="mt-2 text-sm text-white/70">
-                      {activePoojaOption.categoryLabel}
-                    </p>
-
-                    <div className="mt-4 border-t border-white/20 pt-3">
-                      <p className="text-xs text-white/70">Offering Amount</p>
-
-                      <p className="mt-1 text-lg font-bold text-[#E9B949]">
-                        {activePoojaOption.priceLabel}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <div className="flex items-start gap-3">
-                      <CalendarDays
-                        size={19}
-                        className="mt-0.5 shrink-0 text-[#A77A23]"
-                      />
-
-                      <div>
-                        <p className="text-xs text-[#817466]">Preferred Date</p>
-
-                        <p className="mt-1 text-sm font-semibold text-[#39080D]">
-                          {formatDate(poojaDate)}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-3">
-                      <Clock3
-                        size={19}
-                        className="mt-0.5 shrink-0 text-[#A77A23]"
-                      />
-
-                      <div>
-                        <p className="text-xs text-[#817466]">Preferred Time</p>
-
-                        <p className="mt-1 text-sm font-semibold text-[#39080D]">
-                          {timeSlot.split(" (")[0]}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-3">
-                      <UserRound
-                        size={19}
-                        className="mt-0.5 shrink-0 text-[#A77A23]"
-                      />
-
-                      <div>
-                        <p className="text-xs text-[#817466]">Devotee</p>
-
-                        <p className="mt-1 text-sm font-semibold text-[#39080D]">
-                          {devoteeName || "Not entered yet"}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-3">
-                      <MapPin
-                        size={19}
-                        className="mt-0.5 shrink-0 text-[#A77A23]"
-                      />
-
-                      <div>
-                        <p className="text-xs text-[#817466]">
-                          Temple Location
-                        </p>
-
-                        <p className="mt-1 text-sm font-semibold leading-5 text-[#39080D]">
-                          C.P.W.D Quarters,
-                          <br />
-                          K.K. Nagar, Chennai – 78
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* HELP CARD */}
-              <div className="rounded-2xl border border-[#E6DCC8] bg-[#F4EBDD] p-5">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#681018] text-[#E9B949]">
-                    <Phone size={19} />
-                  </div>
-
-                  <h3 className="font-serif text-lg font-bold text-[#39080D]">
-                    Need Help?
-                  </h3>
-                </div>
-
-                <p className="mt-3 text-sm leading-6 text-[#665D52]">
-                  For special pooja arrangements or booking-related questions,
-                  please contact the temple office.
-                </p>
-
-                <p className="mt-3 text-xs leading-5 text-[#817466]">
-                  Contact details should be verified with the temple before
-                  publishing.
-                </p>
-              </div>
-
-              {/* TRUST NOTE */}
-              <div className="flex items-start gap-3 px-1">
-                <ShieldCheck
-                  size={19}
-                  className="mt-0.5 shrink-0 text-[#A77A23]"
-                />
-
-                <p className="text-xs leading-5 text-[#817466]">
-                  Your booking details are used to process your pooja request
-                  and contact you regarding confirmation.
-                </p>
-              </div>
-            </aside>
-          )}
+        {/* NOTICE */}
+        <div className="mt-10 flex items-start gap-3 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-4 text-xs leading-5 text-on-surface-variant sm:text-sm">
+          <Info size={18} className="mt-0.5 shrink-0 text-secondary" />
+          <p>
+            Multiple dates and time slots can be added for a single pooja.
+            Adding to cart does not reserve capacity—live slot availability is
+            verified again during checkout.
+          </p>
         </div>
-      </section>
-    </div>
+      </div>
+
+      {/* =====================================================
+          TIME SLOT MODAL
+      ===================================================== */}
+      {isModalOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setIsModalOpen(false);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="time-slot-title"
+            className="flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3 bg-primary px-6 py-5 text-white">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-secondary-fixed-dim">
+                  {selectedOffering?.name}
+                </p>
+                <h2 id="time-slot-title" className="mt-1 text-xl font-bold">
+                  Select Time Slots
+                </h2>
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-white/85">
+                  <CalendarDays size={14} />
+                  {formatDate(activeDate)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="cursor-pointer rounded-full p-1.5 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
+                aria-label="Close time slot popup"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6">
+              {modalError && (
+                <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm font-medium text-red-700">
+                  {modalError}
+                </div>
+              )}
+
+              {modalLoading ? (
+                <div className="flex flex-col items-center justify-center py-12 text-sm text-on-surface-variant">
+                  <Loader2
+                    className="mb-3 animate-spin text-primary-container"
+                    size={28}
+                  />
+                  Loading available time slots...
+                </div>
+              ) : modalSlots.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-outline-variant bg-surface p-10 text-center">
+                  <Clock3 className="mx-auto mb-3 text-secondary" size={30} />
+                  <p className="font-bold text-primary">
+                    No time slots available
+                  </p>
+                  <p className="mt-1 text-xs text-on-surface-variant">
+                    Please choose another date from the calendar.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {modalSlots.map((slot) => {
+                    const selection = modalSelections[slot.documentId];
+                    const selected = Boolean(selection);
+
+                    return (
+                      <div
+                        key={slot.documentId}
+                        className={`rounded-xl border p-4 transition-all ${
+                          selected
+                            ? "border-primary-container bg-surface-container-low shadow-xs"
+                            : "border-outline-variant/70 bg-white hover:border-secondary"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <button
+                            type="button"
+                            onClick={() => toggleSlot(slot)}
+                            className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 text-left"
+                          >
+                            <span
+                              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                                selected
+                                  ? "border-primary-container bg-primary-container text-white"
+                                  : "border-outline-variant bg-white"
+                              }`}
+                            >
+                              {selected && <Check size={13} />}
+                            </span>
+
+                            <span className="min-w-0">
+                              <span className="block text-sm font-bold text-primary">
+                                {formatTime(slot.startTime)} –{" "}
+                                {formatTime(slot.endTime)}
+                              </span>
+                              <span className="mt-0.5 block text-xs text-on-surface-variant">
+                                {slot.remaining} slot
+                                {slot.remaining === 1 ? "" : "s"} available
+                              </span>
+                            </span>
+                          </button>
+
+                          <span
+                            className={`rounded-full px-3 py-0.5 text-[11px] font-bold ${
+                              selected
+                                ? "bg-primary-container text-white"
+                                : "bg-surface-container text-secondary"
+                            }`}
+                          >
+                            {selected ? "Selected" : "Available"}
+                          </span>
+                        </div>
+
+                        {selected && selection && (
+                          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant/50 pt-3.5">
+                            <div>
+                              <p className="text-xs font-bold text-primary">
+                                Devotees
+                              </p>
+                              <p className="text-[11px] text-on-surface-variant">
+                                Max {slot.remaining}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center gap-2.5">
+                              <button
+                                type="button"
+                                disabled={selection.quantity <= 1}
+                                onClick={() =>
+                                  updateSlotQuantity(
+                                    slot.documentId,
+                                    selection.quantity - 1,
+                                    slot.remaining,
+                                  )
+                                }
+                                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-outline-variant bg-white text-primary disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                <Minus size={14} />
+                              </button>
+
+                              <span className="min-w-6 text-center text-sm font-extrabold tabular-nums text-primary">
+                                {selection.quantity}
+                              </span>
+
+                              <button
+                                type="button"
+                                disabled={selection.quantity >= slot.remaining}
+                                onClick={() =>
+                                  updateSlotQuantity(
+                                    slot.documentId,
+                                    selection.quantity + 1,
+                                    slot.remaining,
+                                  )
+                                }
+                                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-outline-variant bg-white text-primary disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                <Plus size={14} />
+                              </button>
+                            </div>
+
+                            <p className="text-sm font-extrabold tabular-nums text-primary-container">
+                              ₹
+                              {(
+                                selection.quantity *
+                                Number(selectedOffering?.price ?? 0)
+                              ).toLocaleString("en-IN")}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-3 border-t border-outline-variant/60 bg-surface-container-low px-6 py-4">
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="cursor-pointer rounded-xl border border-outline-variant bg-white px-5 py-2.5 text-sm font-bold text-primary transition-colors hover:bg-surface-container"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={saveDateSlots}
+                disabled={
+                  modalLoading ||
+                  modalSlots.length === 0 ||
+                  Object.keys(modalSelections).length === 0
+                }
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-primary-container px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <CheckCircle2 size={16} />
+                <span>Save Slots</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
   );
 }
