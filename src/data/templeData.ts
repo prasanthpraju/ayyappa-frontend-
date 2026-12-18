@@ -6,8 +6,6 @@ export type PageRoute =
   | 'profile'
   | 'temple-timings'
   | 'administration'
-  | 'services'
-  | 'festivals'
   | 'gallery'
   | 'contact-us'
   | 'donations';

@@ -1,3 +1,4 @@
+
 import { Clock3, Mail, MapPin, Phone } from "lucide-react";
 
 import type { PageRoute } from "../data/templeData";
@@ -12,14 +13,12 @@ const TEMPLE_LINKS: { label: string; route: PageRoute }[] = [
   { label: "Home", route: "home" },
   { label: "About Us", route: "about-us" },
   { label: "Temple Timings", route: "temple-timings" },
-  { label: "Festivals", route: "festivals" },
   { label: "Gallery", route: "gallery" },
 ];
 
 const DEVOTEE_LINKS: { label: string; route: PageRoute }[] = [
   { label: "Online Booking", route: "online-booking" },
   { label: "Donations & Seva", route: "donations" },
-  { label: "Services", route: "services" },
   { label: "Administration", route: "administration" },
   { label: "Contact Us", route: "contact-us" },
 ];
@@ -29,7 +28,8 @@ export function Footer({ onNavigate }: FooterProps) {
     <footer className="w-full border-t border-secondary-fixed-dim/30 bg-primary text-on-primary">
       <div className="mx-auto max-w-7xl px-4 pt-10 pb-6 sm:px-8 lg:px-12">
         <div className="grid grid-cols-1 gap-8 border-b border-white/15 pb-8 sm:grid-cols-2 lg:grid-cols-12">
-          {/* BRAND & LARGE LOGO */}
+
+          {/* BRAND & CONTACT */}
           <div className="flex flex-col gap-3.5 lg:col-span-4">
             <button
               type="button"
@@ -44,12 +44,10 @@ export function Footer({ onNavigate }: FooterProps) {
                   fallbackTitle="SAK"
                 />
               </div>
+
               <div>
                 <span className="block text-lg font-bold tracking-[-0.01em] text-white transition-colors group-hover:text-secondary-fixed-dim">
                   Sri Ayyappa Kshetram
-                </span>
-                <span className="mt-0.5 block text-xs font-medium text-secondary-fixed-dim">
-                  Swamiye Saranam Ayyappa
                 </span>
               </div>
             </button>
@@ -60,9 +58,16 @@ export function Footer({ onNavigate }: FooterProps) {
                   size={15}
                   className="mt-0.5 shrink-0 text-secondary-fixed-dim"
                 />
-                <span>C.P.W.D Quarters, K.K. Nagar, Chennai – 600078</span>
+                <span className="leading-6">
+                  <strong className="font-semibold text-white">
+                    C.P.W.D Quarters
+                  </strong>
+                  , Kamaraj Salai, K.K. Nagar,
+                  Chennai – 600078, Tamil Nadu, India.
+                </span>
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <a
                   href="tel:+914423660000"
                   className="inline-flex items-center gap-1.5 tabular-nums transition-colors hover:text-secondary-fixed-dim"
@@ -70,12 +75,13 @@ export function Footer({ onNavigate }: FooterProps) {
                   <Phone size={14} className="text-secondary-fixed-dim" />
                   <span>+91 44 2366 0000</span>
                 </a>
+
                 <a
                   href="mailto:info@sriayyappakshetram.org"
                   className="inline-flex items-center gap-1.5 transition-colors hover:text-secondary-fixed-dim"
                 >
                   <Mail size={14} className="text-secondary-fixed-dim" />
-                  <span>info@sriayyappakshetram.org</span>
+                  <span>sriayyappakshetram1973@gmail.com</span>
                 </a>
               </div>
             </div>
@@ -86,6 +92,7 @@ export function Footer({ onNavigate }: FooterProps) {
             <h3 className="font-label-md uppercase text-secondary-fixed-dim">
               Temple
             </h3>
+
             <ul className="mt-3 flex flex-col gap-2">
               {TEMPLE_LINKS.map((item) => (
                 <li key={item.route}>
@@ -106,6 +113,7 @@ export function Footer({ onNavigate }: FooterProps) {
             <h3 className="font-label-md uppercase text-secondary-fixed-dim">
               Devotee Services
             </h3>
+
             <ul className="mt-3 flex flex-col gap-2">
               {DEVOTEE_LINKS.map((item) => (
                 <li key={item.route}>
@@ -121,37 +129,43 @@ export function Footer({ onNavigate }: FooterProps) {
             </ul>
           </div>
 
-          {/* DAILY DARSHAN TIMINGS */}
+          {/* DARSHAN TIMINGS */}
           <div className="lg:col-span-3">
             <h3 className="font-label-md uppercase text-secondary-fixed-dim">
               Darshan Timings
             </h3>
+
             <div className="mt-3 flex items-start gap-2.5 rounded-lg border border-white/10 bg-white/5 p-3.5 text-xs text-white/85">
               <Clock3
                 size={15}
                 className="mt-0.5 shrink-0 text-secondary-fixed-dim"
               />
-              <div className="space-y-1">
+
+              <div className="space-y-2">
                 <p>
                   <span className="font-semibold text-white">Morning:</span>{" "}
-                  05:30 AM – 11:00 AM
+                  05:30 AM – 10:30 AM
                 </p>
+
                 <p>
                   <span className="font-semibold text-white">Evening:</span>{" "}
-                  05:00 PM – 08:30 PM
+                  05:30 PM – 08:30 PM
                 </p>
               </div>
             </div>
           </div>
         </div>
 
-        {/* COPYRIGHT BAR */}
+        {/* COPYRIGHT */}
         <div className="flex flex-col items-center justify-between gap-2 pt-5 text-center text-xs text-white/65 sm:flex-row sm:text-left">
           <span>
-            &copy; 1973–2026 Sri Ayyappa Kshetram, K.K. Nagar, Chennai. All
-            rights reserved.
+            &copy; 1973–2026 Sri Ayyappa Kshetram, Chennai.
+            All rights reserved.
           </span>
-          <span>Est. 1973</span>
+
+          <span className="font-semibold text-secondary-fixed-dim">
+            Established 1973
+          </span>
         </div>
       </div>
     </footer>

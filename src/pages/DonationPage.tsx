@@ -1,65 +1,91 @@
 import { FormEvent, useRef, useState } from "react";
 import {
+  AlertCircle,
   ArrowRight,
-  CalendarDays,
   CheckCircle2,
   ChevronDown,
   Clock3,
   Flame,
   HeartHandshake,
   Landmark,
+  Loader2,
   MapPin,
   Phone,
   ShieldCheck,
+  Upload,
   Utensils,
+  X,
 } from "lucide-react";
 
-import type { DonationRecord } from "../data/templeData";
 import { TEMPLE_IMAGES } from "../data/templeData";
 import { SacredImage } from "../components/SacredImage";
 
 interface DonationPageProps {
-  onSubmitDonation: (
-    donation: Omit<DonationRecord, "referenceId" | "createdAt">,
-  ) => DonationRecord;
+  // Kept optional for compatibility with the existing page router.
+  onSubmitDonation?: (...args: any[]) => any;
 }
 
-const DONATION_PURPOSES = [
+const API_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:1337/api"
+).replace(/\/$/, "");
+
+type DonationType =
+  | "ANNADHANAM"
+  | "NITHYA_POOJA"
+  | "TEMPLE_MAINTENANCE"
+  | "THIRU_UTHSAVAM";
+
+interface DonationConfirmation {
+  donorName: string;
+  amount: number;
+  purpose: string;
+}
+
+const DONATION_PURPOSES: Array<{
+  value: DonationType;
+  purpose: string;
+  badge: string;
+  badgeClass: string;
+  icon: typeof Utensils;
+  description: string;
+}> = [
   {
-    purpose: "Annadhanam Fund",
-    badge: "Most Popular",
+    value: "ANNADHANAM",
+    purpose: "Annadhanam Seva",
+    badge: "Food Seva",
     badgeClass: "bg-secondary-container text-on-secondary-container",
     icon: Utensils,
     description:
-      "Support the sacred feeding of devotees and pilgrims with sanctified prasadam meals daily and during Mandala season.",
+      "Support Annadhanam conducted on every Pournami, every Saturday, and every day throughout the Mandala season. Offerings help provide meals and sanctified prasadam to devotees.",
   },
   {
-    purpose: "Nithya Pooja Endowment",
-    badge: "Daily Seva",
+    value: "NITHYA_POOJA",
+    purpose: "Nithya Pooja & Ucha Kala Pooja",
+    badge: "Daily Worship",
     badgeClass: "bg-surface-container text-secondary",
     icon: Flame,
     description:
-      "Contribute toward daily Usha Pooja, Uchikala Pooja, Athazha Pooja, oil lamps, flowers, and abhishekam items.",
+      "Contribute towards Nithya Pooja, Ucha Kala Pooja, daily rituals, flowers, lamps, abhishekam materials and sanctified prasadam.",
   },
   {
-    purpose: "Temple Maintenance & Development",
-    badge: "Heritage",
+    value: "TEMPLE_MAINTENANCE",
+    purpose: "Temple Maintenance",
+    badge: "Temple Seva",
     badgeClass: "bg-surface-container text-secondary",
     icon: Landmark,
     description:
-      "Preserve the granite mandapam, traditional wooden roofing, sanctum upkeep, and devotee amenities at K.K. Nagar.",
+      "Support the upkeep, cleanliness, utilities, repairs and ongoing maintenance of Sri Ayyappa Kshetram for the benefit of devotees.",
   },
   {
-    purpose: "Kodimaram & Festival Seva",
-    badge: "Utsavam",
-    badgeClass: "bg-tertiary-fixed text-on-tertiary-fixed",
-    icon: CalendarDays,
+    value: "THIRU_UTHSAVAM",
+    purpose: "Thiru Uthsavam",
+    badge: "Festival Seva",
+    badgeClass: "bg-surface-container text-secondary",
+    icon: Flame,
     description:
-      "Support annual Panguni Uthram, Makara Vilakku, Vishu Kani, and temple flagstaff (Kodimaram) ceremonies.",
+      "Contribute towards temple festivals, Thiru Uthsavam arrangements, devotional rituals and related celebrations.",
   },
 ];
-
-const QUICK_AMOUNTS = [501, 1001, 2501, 5001, 10001];
 
 const inputClass =
   "w-full rounded-lg border border-outline-variant/80 bg-white px-3.5 py-2.5 text-sm text-on-surface outline-none transition placeholder:text-on-surface-variant/60 focus:border-secondary focus:ring-2 focus:ring-secondary-fixed-dim/30";
@@ -67,19 +93,25 @@ const inputClass =
 const labelClass =
   "block text-xs font-semibold uppercase tracking-wider text-primary";
 
-export function DonationPage({ onSubmitDonation }: DonationPageProps) {
-  const [purpose, setPurpose] = useState("Annadhanam Fund");
-  const [amount, setAmount] = useState("1001");
+export function DonationPage(_props: DonationPageProps = {}) {
+  const [purpose, setPurpose] = useState<DonationType>("ANNADHANAM");
+  const [amount, setAmount] = useState("");
   const [devoteeName, setDevoteeName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [transactionId, setTransactionId] = useState("");
+  const [paymentScreenshot, setPaymentScreenshot] = useState<File | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
-  const [confirmation, setConfirmation] = useState<DonationRecord | null>(null);
+  const [paymentOpen, setPaymentOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmation, setConfirmation] = useState<DonationConfirmation | null>(null);
 
   const formRef = useRef<HTMLFormElement>(null);
   const confirmationRef = useRef<HTMLDivElement>(null);
 
-  const handleSelectPurposeCard = (selectedPurpose: string) => {
+  const selectedPurpose = DONATION_PURPOSES.find((item) => item.value === purpose);
+
+  const handleSelectPurposeCard = (selectedPurpose: DonationType) => {
     setPurpose(selectedPurpose);
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
@@ -88,36 +120,89 @@ export function DonationPage({ onSubmitDonation }: DonationPageProps) {
     e.preventDefault();
     const numericAmount = Number(amount);
 
-    if (!devoteeName.trim() || !phone.trim()) {
-      setErrorMsg("Please enter both Devotee Name and Phone Number.");
+    if (!devoteeName.trim() || !phone.trim() || !email.trim()) {
+      setErrorMsg("Please enter donor name, phone number and email address.");
       return;
     }
-
-    if (!numericAmount || numericAmount < 101) {
-      setErrorMsg("Please enter an offering amount of ₹101 or more.");
+    if (!/^[+0-9\s()-]{7,20}$/.test(phone.trim())) {
+      setErrorMsg("Please enter a valid phone number.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setErrorMsg("Please enter a valid email address.");
+      return;
+    }
+    if (!Number.isFinite(numericAmount) || numericAmount < 1) {
+      setErrorMsg("Please enter a valid donation amount of at least ₹1.");
       return;
     }
 
     setErrorMsg("");
-    const record = onSubmitDonation({
-      purpose,
-      amount: numericAmount,
-      devoteeName: devoteeName.trim(),
-      phone: phone.trim(),
-      email: email.trim(),
-    });
+    setPaymentOpen(true);
+  };
 
-    setConfirmation(record);
-    setDevoteeName("");
-    setPhone("");
-    setEmail("");
+  const handlePaymentSubmit = async () => {
+    setErrorMsg("");
+    const cleanTransactionId = transactionId.trim();
 
-    setTimeout(() => {
-      confirmationRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
+    if (!cleanTransactionId && !paymentScreenshot) {
+      setErrorMsg("Please enter your UPI transaction ID or upload a payment screenshot.");
+      return;
+    }
+    if (paymentScreenshot) {
+      if (!paymentScreenshot.type.startsWith("image/")) {
+        setErrorMsg("Please upload an image file.");
+        return;
+      }
+      if (paymentScreenshot.size > 5 * 1024 * 1024) {
+        setErrorMsg("Payment screenshot must be 5 MB or smaller.");
+        return;
+      }
+    }
+
+    setSubmitting(true);
+    try {
+      const formData = new FormData();
+      formData.append("donorName", devoteeName.trim());
+      formData.append("phoneNumber", phone.trim());
+      formData.append("email", email.trim().toLowerCase());
+      formData.append("donationType", purpose);
+      formData.append("amount", String(Number(amount)));
+      if (cleanTransactionId) formData.append("transactionId", cleanTransactionId);
+      if (paymentScreenshot) formData.append("paymentScreenshot", paymentScreenshot);
+
+      const response = await fetch(`${API_URL}/payments/donations/submit`, {
+        method: "POST",
+        credentials: "include",
+        body: formData,
       });
-    }, 50);
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result?.success === false) {
+        throw new Error(
+          result?.error?.message || result?.message || "Unable to submit donation. Please try again."
+        );
+      }
+
+      setConfirmation({
+        donorName: devoteeName.trim(),
+        amount: Number(amount),
+        purpose: selectedPurpose?.purpose || purpose,
+      });
+      setPaymentOpen(false);
+      setTransactionId("");
+      setPaymentScreenshot(null);
+      setAmount("");
+      setDevoteeName("");
+      setPhone("");
+      setEmail("");
+      window.setTimeout(() => {
+        confirmationRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 50);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Donation submission failed.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -151,8 +236,8 @@ export function DonationPage({ onSubmitDonation }: DonationPageProps) {
               </h1>
 
               <p className="font-body-lg mt-4 max-w-xl text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)]">
-                Every offering supports daily worship, sacred Annadhanam, and
-                the preservation of our Kerala-style shrine established in 1973.
+                Your voluntary offering supports Annadhanam, Nithya Pooja,
+                Ucha Kala Pooja and the regular maintenance of our temple.
               </p>
             </div>
 
@@ -196,13 +281,13 @@ export function DonationPage({ onSubmitDonation }: DonationPageProps) {
         <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {DONATION_PURPOSES.map((item) => {
             const Icon = item.icon;
-            const isSelected = purpose === item.purpose;
+            const isSelected = purpose === item.value;
 
             return (
               <button
                 key={item.purpose}
                 type="button"
-                onClick={() => handleSelectPurposeCard(item.purpose)}
+                onClick={() => handleSelectPurposeCard(item.value)}
                 className={`group flex cursor-pointer flex-col justify-between rounded-xl border p-5 text-left transition-all sm:p-6 ${
                   isSelected
                     ? "border-primary-container bg-surface-container-low ring-1 ring-primary-container"
@@ -282,12 +367,12 @@ export function DonationPage({ onSubmitDonation }: DonationPageProps) {
                       id="donation-purpose"
                       name="purpose"
                       value={purpose}
-                      onChange={(e) => setPurpose(e.target.value)}
+                      onChange={(e) => setPurpose(e.target.value as DonationType)}
                       required
                       className={`${inputClass} cursor-pointer appearance-none pr-10`}
                     >
                       {DONATION_PURPOSES.map((p) => (
-                        <option key={p.purpose} value={p.purpose}>
+                        <option key={p.value} value={p.value}>
                           {p.purpose}
                         </option>
                       ))}
@@ -299,33 +384,12 @@ export function DonationPage({ onSubmitDonation }: DonationPageProps) {
                   </div>
                 </div>
 
-                {/* Amount Presets & Custom Input */}
+                {/* Devotee-selected donation amount */}
                 <div>
                   <label className={labelClass} htmlFor="custom-amount">
-                    Donation Amount (INR)
+                    Your Donation Amount (INR)
                   </label>
-
-                  <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
-                    {QUICK_AMOUNTS.map((preset) => {
-                      const active = Number(amount) === preset;
-                      return (
-                        <button
-                          key={preset}
-                          type="button"
-                          onClick={() => setAmount(String(preset))}
-                          className={`cursor-pointer rounded-lg border py-2.5 text-sm font-semibold tabular-nums transition-colors ${
-                            active
-                              ? "border-primary-container bg-primary-container text-white"
-                              : "border-outline-variant/70 bg-white text-primary hover:border-secondary-fixed-dim hover:bg-surface-container-low"
-                          }`}
-                        >
-                          ₹{preset.toLocaleString("en-IN")}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="relative mt-2.5">
+                  <div className="relative mt-2">
                     <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-on-surface-variant">
                       ₹
                     </span>
@@ -333,14 +397,18 @@ export function DonationPage({ onSubmitDonation }: DonationPageProps) {
                       id="custom-amount"
                       name="amount"
                       type="number"
-                      min={101}
+                      min="1"
+                      step="1"
                       required
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
-                      placeholder="Enter custom amount (min ₹101)"
+                      placeholder="Enter any amount you wish to offer"
                       className={`${inputClass} pl-8 font-semibold tabular-nums`}
                     />
                   </div>
+                  <p className="mt-2 text-xs text-on-surface-variant">
+                    Enter an amount of your choice. No fixed or pre-selected donation amount.
+                  </p>
                 </div>
 
                 {/* Devotee Name & Phone */}
@@ -383,13 +451,14 @@ export function DonationPage({ onSubmitDonation }: DonationPageProps) {
                   <label className={labelClass} htmlFor="donor-email">
                     Email Address{" "}
                     <span className="font-normal lowercase text-on-surface-variant">
-                      (optional)
+                      (required)
                     </span>
                   </label>
                   <input
                     id="donor-email"
                     name="email"
                     type="email"
+                    required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="devotee@example.com"
@@ -404,9 +473,7 @@ export function DonationPage({ onSubmitDonation }: DonationPageProps) {
                     className="mt-0.5 shrink-0 text-secondary"
                   />
                   <p>
-                    Official temple receipt and authorized payment instructions
-                    are provided upon clicking <strong>Continue</strong> or
-                    directly at the Sri Ayyappa Kshetram Temple Office.
+                    After entering your details, scan the temple QR code and submit your UPI transaction ID or payment screenshot. Your donation remains pending until verified by the temple administrator.
                   </p>
                 </div>
 
@@ -420,12 +487,12 @@ export function DonationPage({ onSubmitDonation }: DonationPageProps) {
                   type="submit"
                   className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary-container px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-primary"
                 >
-                  <span>Continue</span>
+                  <span>Continue to Payment</span>
                   <ArrowRight size={16} />
                 </button>
               </form>
 
-              {/* Confirmation Box */}
+              {/* Submission confirmation */}
               {confirmation && (
                 <div
                   ref={confirmationRef}
@@ -433,30 +500,15 @@ export function DonationPage({ onSubmitDonation }: DonationPageProps) {
                 >
                   <div className="flex items-center gap-2.5 text-on-secondary-fixed">
                     <CheckCircle2 size={20} className="shrink-0" />
-                    <h3 className="font-title-md">
-                      Sankalpam Details Recorded
-                    </h3>
+                    <h3 className="font-title-md">Donation Submitted Successfully</h3>
                   </div>
-
                   <p className="mt-2.5 text-sm leading-6 text-on-secondary-fixed-variant">
-                    Thank you, <strong>{confirmation.devoteeName}</strong>. Your
-                    offering of{" "}
-                    <strong className="tabular-nums">
-                      ₹{confirmation.amount.toLocaleString("en-IN")}
-                    </strong>{" "}
-                    toward <strong>&ldquo;{confirmation.purpose}&rdquo;</strong>{" "}
-                    has been registered under Reference ID{" "}
-                    <strong className="tabular-nums">
-                      {confirmation.referenceId}
-                    </strong>
-                    .
+                    Thank you, <strong>{confirmation.donorName}</strong>. Your offering of{" "}
+                    <strong className="tabular-nums">₹{confirmation.amount.toLocaleString("en-IN")}</strong>{" "}
+                    towards <strong>&ldquo;{confirmation.purpose}&rdquo;</strong> has been received.
                   </p>
-
                   <p className="mt-2 text-xs leading-5 text-on-secondary-fixed-variant">
-                    Please proceed with the authorized payment instructions
-                    provided by the Temple Office, or present your reference at
-                    the K.K. Nagar Temple Counter to receive your official
-                    stamped receipt.
+                    Your donation is now pending verification. The temple will email you after the administrator verifies your payment.
                   </p>
                 </div>
               )}
@@ -479,9 +531,8 @@ export function DonationPage({ onSubmitDonation }: DonationPageProps) {
                     Temple Office &amp; Receipt Desk
                   </h3>
                   <p className="font-body-sm mt-2 text-on-surface-variant">
-                    Devotees preferring in-person offerings or endowment
-                    registrations may visit the Temple Administrative Office
-                    during darshan hours.
+                    For in-person donations, enquiries and official receipts, devotees may
+                    contact or visit the Temple Office during darshan hours.
                   </p>
 
                   <div className="mt-5 space-y-3 border-t border-outline-variant/50 pt-4 text-xs text-on-surface sm:text-sm">
@@ -491,8 +542,7 @@ export function DonationPage({ onSubmitDonation }: DonationPageProps) {
                         className="mt-0.5 shrink-0 text-secondary"
                       />
                       <span className="tabular-nums">
-                        Morning: 6:00 AM – 11:00 AM &bull; Evening: 5:00 PM –
-                        8:30 PM
+                        Morning: 7:00 AM – 10:00 AM &bull; Evening: 6:00 PM – 8:00 PM
                       </span>
                     </div>
 
@@ -501,15 +551,15 @@ export function DonationPage({ onSubmitDonation }: DonationPageProps) {
                         size={16}
                         className="mt-0.5 shrink-0 text-secondary"
                       />
-                      <span>C.P.W.D Quarters, K.K. Nagar, Chennai – 600078</span>
+                      <span>C.P.W.D. Quarters, Kamarajar Salai, K.K. Nagar, Chennai – 600078</span>
                     </div>
 
                     <a
-                      href="tel:+914423660000"
+                      href="tel:+917305447374"
                       className="inline-flex items-center gap-2.5 tabular-nums transition-colors hover:text-primary-container"
                     >
                       <Phone size={15} className="shrink-0 text-secondary" />
-                      <span>+91 44 2366 0000</span>
+                      <span>+91 73054 47374</span>
                     </a>
                   </div>
                 </div>
@@ -529,6 +579,75 @@ export function DonationPage({ onSubmitDonation }: DonationPageProps) {
           </div>
         </div>
       </section>
+
+      {paymentOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/60 p-3 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="donation-payment-title"
+        >
+          <div className="my-auto w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-start justify-between gap-4 bg-primary px-5 py-5 text-white sm:px-7">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-secondary-fixed-dim">Donation payment</p>
+                <h2 id="donation-payment-title" className="mt-2 text-xl font-extrabold sm:text-2xl">Complete Your Donation</h2>
+                <p className="mt-1 text-xs text-white/75">Scan the QR code and submit your payment proof.</p>
+              </div>
+              <button type="button" onClick={() => setPaymentOpen(false)} disabled={submitting} aria-label="Close payment window" className="cursor-pointer rounded-lg p-2 text-white/80 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed">
+                <X size={21} />
+              </button>
+            </div>
+
+            <div className="max-h-[75vh] space-y-5 overflow-y-auto p-5 sm:p-7">
+              <div className="rounded-xl border border-amber-200 bg-[#fffaf0] p-4 text-center">
+                <p className="text-xs font-bold uppercase tracking-wider text-stone-600">Donation amount</p>
+                <p className="mt-2 text-3xl font-black text-[#58131d]">₹{Number(amount || 0).toLocaleString("en-IN")}</p>
+                <p className="mt-1 text-xs text-stone-500">{selectedPurpose?.purpose}</p>
+              </div>
+
+              <div className="rounded-xl border border-stone-200 p-4">
+                <h3 className="text-sm font-extrabold text-[#58131d]">Scan QR code to pay</h3>
+                <div className="mt-3 flex justify-center rounded-xl bg-white p-3">
+                  <img src="/assets/qr.jpg" alt="Sri Ayyappa Kshetram UPI payment QR code" className="h-auto max-h-72 w-full max-w-[280px] object-contain" />
+                </div>
+                <p className="mt-2 text-center text-xs text-stone-500">Pay the exact donation amount using any UPI app.</p>
+              </div>
+
+              <div>
+                <label htmlFor="donation-transaction-id" className="text-sm font-bold text-[#58131d]">UPI Transaction ID / UTR <span className="ml-2 text-xs font-medium text-stone-400">(optional if screenshot uploaded)</span></label>
+                <input id="donation-transaction-id" type="text" value={transactionId} onChange={(event) => setTransactionId(event.target.value)} maxLength={100} placeholder="Enter your UPI transaction ID" className="mt-2 min-h-12 w-full rounded-xl border border-stone-200 px-4 py-3 text-sm outline-none transition focus:border-amber-700 focus:ring-2 focus:ring-amber-100" />
+              </div>
+
+              <div>
+                <label htmlFor="donation-payment-screenshot" className="text-sm font-bold text-[#58131d]">Payment Screenshot <span className="ml-2 text-xs font-medium text-stone-400">(optional if UTR entered)</span></label>
+                <label htmlFor="donation-payment-screenshot" className="mt-2 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-stone-300 bg-stone-50 px-4 py-5 text-center transition hover:border-amber-700 hover:bg-amber-50/50">
+                  <Upload size={22} className="text-[#681522]" />
+                  <span className="mt-2 text-sm font-bold text-stone-700">{paymentScreenshot ? paymentScreenshot.name : "Choose payment screenshot"}</span>
+                  <span className="mt-1 text-xs text-stone-500">Image only · Maximum 5 MB</span>
+                </label>
+                <input id="donation-payment-screenshot" type="file" accept="image/*" className="sr-only" onChange={(event) => setPaymentScreenshot(event.target.files?.[0] || null)} />
+                {paymentScreenshot && (
+                  <button type="button" onClick={() => setPaymentScreenshot(null)} className="mt-2 cursor-pointer text-xs font-semibold text-red-600 hover:underline">Remove selected screenshot</button>
+                )}
+              </div>
+
+              {errorMsg && (
+                <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                  <AlertCircle size={17} className="mt-0.5 shrink-0" />
+                  <p>{errorMsg}</p>
+                </div>
+              )}
+
+              <div className="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Your donation will remain pending until the temple administrator verifies your payment. Submitting proof does not automatically confirm the donation.</div>
+
+              <button type="button" onClick={() => void handlePaymentSubmit()} disabled={submitting} className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#681522] px-5 py-3 text-sm font-extrabold text-white transition hover:bg-[#4e101a] disabled:cursor-not-allowed disabled:opacity-60">
+                {submitting ? <><Loader2 size={18} className="animate-spin" />Submitting Donation...</> : <>Submit Donation <ArrowRight size={17} /></>}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

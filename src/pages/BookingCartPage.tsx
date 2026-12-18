@@ -1,418 +1,612 @@
+
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
   CalendarDays,
-  Clock3,
+  CheckCircle2,
   Loader2,
-  Minus,
-  Plus,
+  X,
+  Upload,
+  ShoppingBag,
   ShoppingCart,
   Star,
   Trash2,
   UserRound,
-  X,
 } from "lucide-react";
 
-interface BookingCartSchedule {
-  scheduleId: string;
-  date: string;
-  startTime: string;
-  endTime: string;
-  quantity: number;
-  available: number;
-}
-
-interface BookingCartItem {
-  cartId: string;
-  offeringId: string;
-  offeringName: string;
-  deityName: string;
-  devoteeName: string;
-  nakshatraId: string;
-  nakshatraName: string;
-  schedules: BookingCartSchedule[];
-  unitPrice: number;
-  total: number;
-}
+const API_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:1337/api"
+).replace(/\/$/, "");
 
 const CART_KEY = "ayyappa-booking-cart";
 const CART_EXPIRY_KEY = "ayyappa-booking-cart-expiry";
 const CUSTOMER_ID_KEY = "sak_customer_id";
-const API_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:1337/api"
-).replace(/\/$/, "");
+const PENDING_PAYMENT_KEY = "sak_pending_payment";
 const CART_TTL = 30 * 24 * 60 * 60 * 1000;
 
-function getCustomerCartKey(customerId: number) {
+interface CartItem {
+  cartId: string;
+  offeringDocumentId: string;
+  offeringName: string;
+  availabilityType: "DAILY" | "SPECIAL";
+  nakshatraDocumentId: string;
+  nakshatraName: string;
+  bookingDate: string;
+  unitPrice: number;
+}
+
+interface BookingGroup {
+  key: string;
+  date: string;
+  items: CartItem[];
+  total: number;
+}
+
+interface CreatedBooking {
+  documentId: string;
+  bookingNumber: string;
+  date: string;
+  totalAmount: number;
+}
+
+function cartKey(customerId: number) {
   return `${CART_KEY}:${customerId}`;
 }
 
-function getCustomerCartExpiryKey(customerId: number) {
+function expiryKey(customerId: number) {
   return `${CART_EXPIRY_KEY}:${customerId}`;
 }
 
-function createId() {
-  return (
-    globalThis.crypto?.randomUUID?.() ??
-    `${Date.now()}-${Math.random().toString(36).slice(2)}`
-  );
+function pendingPaymentKey(customerId: number) {
+  return `${PENDING_PAYMENT_KEY}:${customerId}`;
 }
 
-function toNumber(value: unknown, fallback = 0): number {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
-
-function normalizeCartItem(raw: any): BookingCartItem | null {
-  if (!raw || typeof raw !== "object") return null;
-
-  const unitPrice = toNumber(raw.unitPrice, 0);
-
-  let schedules: BookingCartSchedule[] = Array.isArray(raw.schedules)
-    ? raw.schedules
-        .filter((schedule: any) => schedule && typeof schedule === "object")
-        .map((schedule: any) => ({
-          scheduleId: String(
-            schedule.scheduleId || schedule.documentId || createId(),
-          ),
-          date: String(schedule.date || schedule.scheduleDate || ""),
-          startTime: String(schedule.startTime || ""),
-          endTime: String(schedule.endTime || ""),
-          quantity: Math.max(1, toNumber(schedule.quantity, 1)),
-          available: Math.max(
-            1,
-            toNumber(
-              schedule.available ?? schedule.remaining ?? schedule.capacity,
-              schedule.quantity || 1,
-            ),
-          ),
-        }))
-    : [];
-
-  if (
-    schedules.length === 0 &&
-    (raw.date || raw.scheduleDate) &&
-    (raw.startTime || raw.endTime)
-  ) {
-    schedules = [
-      {
-        scheduleId: String(raw.scheduleId || createId()),
-        date: String(raw.date || raw.scheduleDate || ""),
-        startTime: String(raw.startTime || ""),
-        endTime: String(raw.endTime || ""),
-        quantity: Math.max(1, toNumber(raw.quantity, 1)),
-        available: Math.max(
-          1,
-          toNumber(raw.available ?? raw.remaining, raw.quantity || 1),
-        ),
-      },
-    ];
-  }
-
-  if (!schedules.length) return null;
-
-  const totalQuantity = schedules.reduce(
-    (sum, schedule) => sum + schedule.quantity,
-    0,
-  );
-
-  return {
-    cartId: String(raw.cartId || raw.id || createId()),
-    offeringId: String(raw.offeringId || ""),
-    offeringName: String(raw.offeringName || raw.name || "Pooja Offering"),
-    deityName: String(raw.deityName || "Sri Ayyappa"),
-    devoteeName: String(raw.devoteeName || ""),
-    nakshatraId: String(raw.nakshatraId || ""),
-    nakshatraName: String(
-      raw.nakshatraName || raw.nakshatra || "Not provided",
-    ),
-    schedules,
-    unitPrice,
-    total: totalQuantity * unitPrice,
-  };
-}
-
-function readCart(customerId: number): BookingCartItem[] {
+function readCart(customerId: number): CartItem[] {
   try {
-    const cartKey = getCustomerCartKey(customerId);
-    const expiryKey = getCustomerCartExpiryKey(customerId);
-    const expiry = Number(localStorage.getItem(expiryKey));
+    const expiry = Number(localStorage.getItem(expiryKey(customerId)));
 
     if (!expiry || Date.now() > expiry) {
-      localStorage.removeItem(cartKey);
-      localStorage.removeItem(expiryKey);
+      localStorage.removeItem(cartKey(customerId));
+      localStorage.removeItem(expiryKey(customerId));
       return [];
     }
 
-    const data = localStorage.getItem(cartKey);
-    if (!data) return [];
+    const parsed = JSON.parse(
+      localStorage.getItem(cartKey(customerId)) || "[]"
+    );
 
-    const parsed = JSON.parse(data);
     if (!Array.isArray(parsed)) return [];
 
-    return parsed
-      .map(normalizeCartItem)
-      .filter((item): item is BookingCartItem => item !== null);
-  } catch (error) {
-    console.error("Unable to read customer cart:", error);
+    return parsed.filter((item: any) =>
+      item &&
+      typeof item.cartId === "string" &&
+      typeof item.offeringDocumentId === "string" &&
+      typeof item.offeringName === "string" &&
+      typeof item.nakshatraDocumentId === "string" &&
+      typeof item.nakshatraName === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(item.bookingDate) &&
+      Number.isFinite(Number(item.unitPrice))
+    );
+  } catch {
     return [];
   }
 }
 
-function saveCart(customerId: number, items: BookingCartItem[]) {
-  try {
-    localStorage.setItem(getCustomerCartKey(customerId), JSON.stringify(items));
-    localStorage.setItem(
-      getCustomerCartExpiryKey(customerId),
-      String(Date.now() + CART_TTL),
-    );
-    window.dispatchEvent(new Event("booking-cart-updated"));
-  } catch (error) {
-    console.error("Unable to save customer cart:", error);
-  }
+function saveCart(customerId: number, items: CartItem[]) {
+  localStorage.setItem(cartKey(customerId), JSON.stringify(items));
+  localStorage.setItem(
+    expiryKey(customerId),
+    String(Date.now() + CART_TTL)
+  );
+
+  window.dispatchEvent(new Event("booking-cart-updated"));
 }
 
-async function verifyCustomerSession(): Promise<number | null> {
-  const requestMe = () =>
+async function verifyCustomer(): Promise<number | null> {
+  const getMe = () =>
     fetch(`${API_URL}/customers/me`, {
-      method: "GET",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
     });
 
   try {
-    let response = await requestMe();
+    let response = await getMe();
 
     if (response.status === 401) {
-      const refreshResponse = await fetch(`${API_URL}/customers/refresh`, {
+      const refresh = await fetch(`${API_URL}/customers/refresh`, {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
       });
 
-      if (!refreshResponse.ok) return null;
-      response = await requestMe();
+      if (!refresh.ok) return null;
+
+      response = await getMe();
     }
 
     if (!response.ok) return null;
 
     const result = await response.json();
-    const customerId = Number(result?.customer?.id);
+    const id = Number(result?.customer?.id);
 
-    return Number.isFinite(customerId) && customerId > 0 ? customerId : null;
-  } catch (error) {
-    console.error("Unable to verify customer session:", error);
+    return Number.isFinite(id) && id > 0 ? id : null;
+  } catch {
     return null;
   }
 }
 
-function formatDate(date: string) {
-  if (!date) return "Date unavailable";
+function formatDate(value: string) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+}
 
-  const parsed = new Date(`${date}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return date;
-
-  return parsed.toLocaleDateString("en-IN", {
-    weekday: "short",
+function formatShortDate(value: string) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
     year: "numeric",
   });
 }
 
-function formatTime(time: string) {
-  if (!time) return "Time unavailable";
 
-  const [hours, minutes] = time.split(":").map(Number);
-  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return time;
-
-  const date = new Date();
-  date.setHours(hours, minutes, 0, 0);
-
-  return date.toLocaleTimeString("en-IN", {
-    hour: "numeric",
-    minute: "2-digit",
+function money(value: number) {
+  return Number(value).toLocaleString("en-IN", {
+    maximumFractionDigits: 2,
   });
 }
 
-function calculateItemTotal(item: BookingCartItem) {
-  const schedules = Array.isArray(item.schedules) ? item.schedules : [];
+/**
+ * One booking group represents one booking date.
+ * Multiple poojas selected for the same date are submitted together.
+ */
+function buildBookingGroups(items: CartItem[]): BookingGroup[] {
+  const map = new Map<string, BookingGroup>();
 
-  const totalQuantity = schedules.reduce(
-    (sum, schedule) => sum + toNumber(schedule.quantity, 0),
-    0,
+  items.forEach((item) => {
+    const key = item.bookingDate;
+
+    if (!map.has(key)) {
+      map.set(key, {
+        key,
+        date: item.bookingDate,
+        items: [],
+        total: 0,
+      });
+    }
+
+    const group = map.get(key)!;
+    group.items.push(item);
+    group.total += Number(item.unitPrice);
+  });
+
+  return Array.from(map.values()).sort((a, b) =>
+    a.date.localeCompare(b.date)
+  );
+}
+
+async function createBooking(
+  group: BookingGroup,
+  devoteeName: string,
+  devoteePhone: string
+): Promise<CreatedBooking> {
+  const response = await fetch(`${API_URL}/bookings/submit`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      bookingDate: group.date,
+      devoteeName,
+      devoteePhone: devoteePhone || undefined,
+      items: group.items.map((item) => ({
+        offeringDocumentId: item.offeringDocumentId,
+        nakshatraDocumentId:
+          item.nakshatraDocumentId || undefined,
+      })),
+    }),
+  });
+
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      result?.error?.message ||
+      result?.message ||
+      `Unable to book ${formatShortDate(group.date)}.`
+    );
+  }
+
+  const booking =
+    result?.data?.booking ||
+    result?.data ||
+    result?.booking ||
+    result;
+
+  const bookingData =
+    booking?.booking ||
+    booking?.data?.booking ||
+    booking?.data ||
+    booking;
+
+  const documentId = String(
+    bookingData?.documentId ||
+    bookingData?.document_id ||
+    ""
   );
 
-  return totalQuantity * toNumber(item.unitPrice, 0);
+  if (!documentId) {
+    throw new Error(
+      `Booking for ${formatShortDate(group.date)} was created, but the API did not return its documentId. Please check the booking controller response before submitting payment.`
+    );
+  }
+
+  return {
+    documentId,
+    bookingNumber: bookingData?.bookingNumber || "Created",
+    date: group.date,
+    totalAmount: Number(bookingData?.totalAmount ?? group.total),
+  };
 }
 
 export default function BookingCartPage() {
   const [customerId, setCustomerId] = useState<number | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [items, setItems] = useState<BookingCartItem[]>([]);
-  const [checkoutMessage, setCheckoutMessage] = useState("");
+  const [items, setItems] = useState<CartItem[]>([]);
+
+  const [devoteeName, setDevoteeName] = useState("");
+  const [devoteePhone, setDevoteePhone] = useState("");
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [createdBookings, setCreatedBookings] =
+    useState<CreatedBooking[]>([]);
+
+  const [paymentOpen, setPaymentOpen] = useState(false);
+  const [transactionId, setTransactionId] = useState("");
+  const [paymentScreenshot, setPaymentScreenshot] = useState<File | null>(null);
+  const [paymentSubmitting, setPaymentSubmitting] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
+  const [paymentSuccess, setPaymentSuccess] = useState("");
 
   useEffect(() => {
-    let mounted = true;
+    let active = true;
 
-    async function initializeCart() {
-      const authenticatedCustomerId = await verifyCustomerSession();
+    async function initialize() {
+      const id = await verifyCustomer();
 
-      if (!mounted) return;
+      if (!active) return;
 
-      if (!authenticatedCustomerId) {
-        sessionStorage.setItem("sak_auth_return_to", "#booking-cart");
-        setCustomerId(null);
-        setItems([]);
+      if (!id) {
+        sessionStorage.setItem(
+          "sak_auth_return_to",
+          "#booking-cart"
+        );
+
         setAuthLoading(false);
         window.location.hash = "#profile";
         return;
       }
 
-      setCustomerId(authenticatedCustomerId);
-      localStorage.setItem(CUSTOMER_ID_KEY, String(authenticatedCustomerId));
-      setItems(readCart(authenticatedCustomerId));
+      setCustomerId(id);
+      localStorage.setItem(CUSTOMER_ID_KEY, String(id));
+      setItems(readCart(id));
+      try {
+        const savedPending = JSON.parse(
+          localStorage.getItem(pendingPaymentKey(id)) || "[]"
+        );
+        if (Array.isArray(savedPending)) {
+          setCreatedBookings(
+            savedPending.filter(
+              (booking: any) =>
+                booking &&
+                typeof booking.documentId === "string" &&
+                typeof booking.date === "string" &&
+                Number.isFinite(Number(booking.totalAmount))
+            )
+          );
+        }
+      } catch {
+        localStorage.removeItem(pendingPaymentKey(id));
+      }
       setAuthLoading(false);
     }
 
-    void initializeCart();
+    void initialize();
 
     return () => {
-      mounted = false;
+      active = false;
     };
   }, []);
 
+  // Persist cart changes.
   useEffect(() => {
     if (customerId === null || authLoading) return;
+
     saveCart(customerId, items);
   }, [customerId, items, authLoading]);
 
+  // Refresh cart when another page adds an item.
   useEffect(() => {
     if (customerId === null) return;
 
-    const cartKey = getCustomerCartKey(customerId);
-    const refreshCart = () => setItems(readCart(customerId));
+    const key = cartKey(customerId);
 
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key === cartKey) refreshCart();
+    const refresh = () => {
+      setItems(readCart(customerId));
     };
 
-    window.addEventListener("booking-cart-updated", refreshCart);
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === key) refresh();
+    };
+
+    window.addEventListener("booking-cart-updated", refresh);
     window.addEventListener("storage", handleStorage);
 
     return () => {
-      window.removeEventListener("booking-cart-updated", refreshCart);
+      window.removeEventListener("booking-cart-updated", refresh);
       window.removeEventListener("storage", handleStorage);
     };
   }, [customerId]);
 
-  const removeItem = (cartId: string) => {
-    setItems((previous) => previous.filter((item) => item.cartId !== cartId));
-  };
-
-  const removeSchedule = (cartId: string, scheduleId: string) => {
-    setItems((previous) =>
-      previous
-        .map((item) => {
-          if (item.cartId !== cartId) return item;
-
-          const schedules = item.schedules.filter(
-            (schedule) => schedule.scheduleId !== scheduleId,
-          );
-
-          return {
-            ...item,
-            schedules,
-            total:
-              schedules.reduce((sum, schedule) => sum + schedule.quantity, 0) *
-              item.unitPrice,
-          };
-        })
-        .filter((item) => item.schedules.length > 0),
-    );
-  };
-
-  const updateQuantity = (
-    cartId: string,
-    scheduleId: string,
-    quantity: number,
-  ) => {
-    if (quantity < 1) return;
-
-    setItems((previous) =>
-      previous.map((item) => {
-        if (item.cartId !== cartId) return item;
-
-        const schedules = item.schedules.map((schedule) => {
-          if (schedule.scheduleId !== scheduleId) return schedule;
-
-          return {
-            ...schedule,
-            quantity: Math.min(quantity, schedule.available),
-          };
-        });
-
-        const updatedItem = { ...item, schedules };
-
-        return {
-          ...updatedItem,
-          total: calculateItemTotal(updatedItem),
-        };
-      }),
-    );
-  };
+  const groups = useMemo(
+    () => buildBookingGroups(items),
+    [items]
+  );
 
   const grandTotal = useMemo(
-    () => items.reduce((sum, item) => sum + calculateItemTotal(item), 0),
-    [items],
-  );
-
-  const totalSchedules = useMemo(
     () =>
       items.reduce(
-        (sum, item) =>
-          sum + (Array.isArray(item.schedules) ? item.schedules.length : 0),
-        0,
+        (sum, item) => sum + Number(item.unitPrice),
+        0
       ),
-    [items],
+    [items]
   );
 
-  const totalDevotees = useMemo(
-    () =>
-      items.reduce(
-        (sum, item) =>
-          sum +
-          (Array.isArray(item.schedules)
-            ? item.schedules.reduce(
-                (scheduleSum, schedule) =>
-                  scheduleSum + toNumber(schedule.quantity, 0),
-                0,
-              )
-            : 0),
-        0,
-      ),
-    [items],
-  );
+  const totalPoojas = items.length;
 
-  const handleContinue = () => {
-    if (!items.length || customerId === null) return;
-
-    setCheckoutMessage(
-      "Your cart is saved. Online payment and booking confirmation will be available once checkout is connected.",
+  function removeItem(cartId: string) {
+    setItems((previous) =>
+      previous.filter((item) => item.cartId !== cartId)
     );
-  };
+  }
+
+  function removeBookingGroup(groupKey: string) {
+    setItems((previous) =>
+      previous.filter(
+        (item) => item.bookingDate !== groupKey
+      )
+    );
+  }
+
+  async function handleCheckout() {
+    if (createdBookings.length > 0) {
+      setPaymentError("");
+      setPaymentOpen(true);
+      return;
+    }
+
+    setError("");
+    setSuccess("");
+    setCreatedBookings([]);
+
+    if (!customerId || !items.length) {
+      setError("Your cart is empty or your login session has expired.");
+      return;
+    }
+
+    if (!devoteeName.trim()) {
+      setError("Please enter the devotee name.");
+      return;
+    }
+
+    if (devoteeName.trim().length > 150) {
+      setError("Devotee name must be 150 characters or fewer.");
+      return;
+    }
+
+    if (
+      devoteePhone.trim() &&
+      !/^[+0-9\s()-]{7,20}$/.test(devoteePhone.trim())
+    ) {
+      setError("Please enter a valid contact number.");
+      return;
+    }
+
+    setSubmitting(true);
+
+    const checkoutItems = [...items];
+    const checkoutGroups = buildBookingGroups(checkoutItems);
+    const completed: CreatedBooking[] = [];
+
+    try {
+      const verifiedId = await verifyCustomer();
+
+      if (!verifiedId || verifiedId !== customerId) {
+        sessionStorage.setItem(
+          "sak_auth_return_to",
+          "#booking-cart"
+        );
+
+        window.location.hash = "#profile";
+
+        throw new Error(
+          "Your session has expired. Please log in again."
+        );
+      }
+
+      // Each booking date is submitted as a separate booking.
+      for (const group of checkoutGroups) {
+        const created = await createBooking(
+          group,
+          devoteeName.trim(),
+          devoteePhone.trim()
+        );
+
+        completed.push(created);
+      }
+
+      setCreatedBookings(completed);
+      localStorage.setItem(
+        pendingPaymentKey(customerId),
+        JSON.stringify(completed)
+      );
+      setSuccess("");
+      setPaymentError("");
+      setPaymentSuccess("");
+      setTransactionId("");
+      setPaymentScreenshot(null);
+      setPaymentOpen(true);
+    } catch (err) {
+      // Remove successfully created booking groups only.
+      if (completed.length > 0) {
+        const completedKeys = new Set(
+          completed.map(
+            (booking) =>
+              booking.date
+          )
+        );
+
+        const remaining = checkoutItems.filter(
+          (item) =>
+            !completedKeys.has(
+              item.bookingDate
+            )
+        );
+
+        setItems(remaining);
+        setCreatedBookings(completed);
+        localStorage.setItem(
+          pendingPaymentKey(customerId),
+          JSON.stringify(completed)
+        );
+
+        setSuccess(
+          `${completed.length} booking(s) were created. Other bookings remain in your cart.`
+        );
+      }
+
+      setError(
+        err instanceof Error ? err.message : "Checkout failed."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handlePaymentSubmit() {
+    setPaymentError("");
+    setPaymentSuccess("");
+
+    if (!createdBookings.length) {
+      setPaymentError("No created bookings were found. Please create your bookings first.");
+      return;
+    }
+
+    const cleanTransactionId = transactionId.trim();
+
+    if (!cleanTransactionId && !paymentScreenshot) {
+      setPaymentError("Please enter your UPI transaction ID or upload a payment screenshot.");
+      return;
+    }
+
+    if (paymentScreenshot) {
+      if (!paymentScreenshot.type.startsWith("image/")) {
+        setPaymentError("Please upload an image file.");
+        return;
+      }
+      if (paymentScreenshot.size > 5 * 1024 * 1024) {
+        setPaymentError("Payment screenshot must be 5 MB or smaller.");
+        return;
+      }
+    }
+
+    setPaymentSubmitting(true);
+
+    try {
+      const formData = new FormData();
+      formData.append(
+        "bookingDocumentIds",
+        JSON.stringify(createdBookings.map((booking) => booking.documentId))
+      );
+
+      if (cleanTransactionId) {
+        formData.append("transactionId", cleanTransactionId);
+      }
+
+      if (paymentScreenshot) {
+        formData.append("paymentScreenshot", paymentScreenshot);
+      }
+
+      const response = await fetch(`${API_URL}/payments/submit`, {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          result?.error?.message ||
+          result?.message ||
+          "Unable to submit payment details. Please try again."
+        );
+      }
+
+      const paidDates = new Set(createdBookings.map((booking) => booking.date));
+      const remainingItems = items.filter((item) => !paidDates.has(item.bookingDate));
+      saveCart(customerId!, remainingItems);
+      setItems(remainingItems);
+      localStorage.removeItem(pendingPaymentKey(customerId!));
+      setDevoteeName("");
+      setDevoteePhone("");
+      setPaymentSuccess(
+        "Your payment proof has been submitted. Your order is now processing and will be confirmed after admin verification."
+      );
+
+      // Payment and bookings are now stored in the backend against this customer.
+      // Clear only the completed cart, then open the customer's order history.
+      const paymentDocumentId = String(
+        result?.payment?.documentId || result?.data?.payment?.documentId || ""
+      );
+
+      setCreatedBookings([]);
+      setPaymentOpen(false);
+      setTransactionId("");
+      setPaymentScreenshot(null);
+
+      const targetHash = paymentDocumentId
+        ? `#profile?order=${encodeURIComponent(paymentDocumentId)}`
+        : "#profile?tab=orders";
+
+      window.history.pushState(null, "", targetHash);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      setPaymentError(
+        err instanceof Error ? err.message : "Payment submission failed."
+      );
+    } finally {
+      setPaymentSubmitting(false);
+    }
+  }
 
   if (authLoading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-surface px-4 pt-24">
-        <div className="flex flex-col items-center text-center">
+      <main className="flex min-h-screen items-center justify-center bg-[#fbf8f1] pt-24">
+        <div className="text-center">
           <Loader2
-            size={30}
-            className="animate-spin text-primary-container"
+            size={32}
+            className="mx-auto animate-spin text-[#681522]"
           />
-          <p className="mt-3 text-sm font-semibold text-primary">
-            Checking your account...
+          <p className="mt-3 text-sm text-stone-600">
+            Loading your booking cart...
           </p>
         </div>
       </main>
@@ -422,315 +616,525 @@ export default function BookingCartPage() {
   if (customerId === null) return null;
 
   return (
-    <main className="min-h-screen w-full bg-surface pt-24 pb-16 sm:pt-28">
+    <main className="min-h-screen bg-[#fbf8f1] pb-20 pt-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
-        {/* PAGE HEADER */}
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-outline-variant/60 pb-6">
-          <div>
-            <p className="font-label-md uppercase text-secondary">
-              Sri Ayyappa Kshetram &bull; K.K. Nagar
-            </p>
-            <h1 className="font-headline-lg mt-2 text-primary">
-              Your Booking Cart
-            </h1>
-            <p className="font-body-sm mt-1.5 text-on-surface-variant">
-              Review your selected poojas, devotee details, and time slots.
-            </p>
-          </div>
 
-          <div className="inline-flex items-center gap-2 rounded-lg border border-outline-variant/60 bg-surface-container-lowest px-4 py-2.5 text-sm font-semibold text-primary">
-            <ShoppingCart size={17} className="text-secondary" />
-            <span>
-              {items.length} Offering{items.length === 1 ? "" : "s"}
-            </span>
-          </div>
-        </div>
+        {/* Header */}
+         
 
-        {/* EMPTY STATE */}
-        {items.length === 0 ? (
-          <div className="mt-8 rounded-xl border border-outline-variant/60 bg-surface-container-lowest px-6 py-16 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-surface-container text-secondary">
-              <ShoppingCart size={26} strokeWidth={1.7} />
+        {/* Alerts */}
+        {error && (
+          <div className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+            <AlertCircle size={18} className="mt-0.5 shrink-0" />
+            <p className="flex-1">{error}</p>
+            <button
+              type="button"
+              onClick={() => setError("")}
+              aria-label="Dismiss error"
+              className="cursor-pointer rounded-md px-2 py-1 text-lg hover:bg-red-100"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        {success && (
+          <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-900">
+            <div className="flex items-center gap-2 font-bold">
+              <CheckCircle2 size={19} />
+              {success}
             </div>
 
-            <h2 className="font-headline-sm mt-4 text-primary">
-              Your booking cart is empty
+            {createdBookings.map((booking, index) => (
+              <div
+                key={`${booking.bookingNumber}-${index}`}
+                className="mt-3 rounded-lg bg-white/80 p-3 text-sm"
+              >
+                <p className="font-bold">
+                  Booking Number: {booking.bookingNumber}
+                </p>
+                <p className="mt-1 text-xs text-stone-600">
+                  {formatDate(booking.date)}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {paymentSuccess && (
+          <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-sm leading-6 text-emerald-900">
+            <div className="flex items-center gap-2 font-bold">
+              <CheckCircle2 size={19} />
+              Payment submitted successfully
+            </div>
+            <p className="mt-2">{paymentSuccess}</p>
+          </div>
+        )}
+
+        {items.length === 0 ? (
+          <section className="rounded-2xl border border-[#e8dfd0] bg-white px-6 py-20 text-center shadow-sm">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#f8f1e6]">
+              <ShoppingCart size={30} className="text-[#681522]" />
+            </div>
+
+            <h2 className="mt-5 text-xl font-bold text-[#58131d]">
+              Your cart is empty
             </h2>
 
-            <p className="font-body-sm mx-auto mt-2 max-w-md text-on-surface-variant">
-              Select a pooja from Online Booking and choose your preferred dates
-              and time slots.
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-stone-500">
+              You haven't added any poojas yet. Browse the available
+              offerings and select your preferred date.
             </p>
 
             <a
               href="#online-booking"
-              className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary-container px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary"
+              className="cursor-pointer mt-6 inline-flex items-center gap-2 rounded-xl bg-[#681522] px-6 py-3 text-sm font-bold text-white hover:bg-[#4e101a]"
             >
               Browse Poojas
               <ArrowRight size={16} />
             </a>
-          </div>
+          </section>
         ) : (
-          /* SPLIT LAYOUT: ITEMS LEFT, STICKY SUMMARY RIGHT */
-          <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
-            {/* LEFT COLUMN: CART ITEMS */}
-            <div className="space-y-5 lg:col-span-8">
-              {items.map((item) => (
+          <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
+
+            {/* Booking cards */}
+            <section className="space-y-5 lg:col-span-8">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-bold text-[#58131d]">
+                  Your Selected Bookings
+                </h2>
+                <span className="text-xs text-stone-500">
+                  {groups.length} separate booking
+                  {groups.length === 1 ? "" : "s"}
+                </span>
+              </div>
+
+              {groups.map((group, index) => (
                 <article
-                  key={item.cartId}
-                  className="overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest"
+                  key={group.key}
+                  className="overflow-hidden rounded-2xl border border-[#e8dfd0] bg-white shadow-sm"
                 >
-                  {/* Item Header */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/50 bg-surface-container-low px-5 py-4">
+                  {/* Booking date header */}
+                  <div className="border-b border-[#eee6da] bg-[#f8f3e9] px-5 py-5 sm:px-6">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-800">
+                          Booking {String(index + 1).padStart(2, "0")}
+                        </p>
+
+                        <h3 className="mt-2 flex items-center gap-2 text-lg font-extrabold text-[#58131d]">
+                          <CalendarDays size={19} />
+                          {formatDate(group.date)}
+                        </h3>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => removeBookingGroup(group.key)}
+                        className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Trash2 size={14} />
+                        Remove Booking
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Poojas belonging to this booking date */}
+                  <div className="divide-y divide-stone-100">
+                    {group.items.map((item) => (
+                      <div
+                        key={item.cartId}
+                        className="flex flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-6"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h4 className="font-bold text-[#58131d]">
+                              {item.offeringName}
+                            </h4>
+
+                            <span className={`rounded-full px-2 py-1 text-[9px] font-bold uppercase tracking-wide ${
+                              item.availabilityType === "SPECIAL"
+                                ? "bg-amber-100 text-amber-900"
+                                : "bg-stone-100 text-stone-600"
+                            }`}>
+                              {item.availabilityType === "SPECIAL"
+                                ? "Special"
+                                : "Daily"}
+                            </span>
+                          </div>
+
+                          <p className="mt-2 flex items-center gap-2 text-xs text-stone-500">
+                            <Star size={13} className="text-amber-700" />
+                            Nakshatra: {item.nakshatraName}
+                          </p>
+
+                          <p className="mt-1 text-xs text-stone-400">
+                            Booking date: {formatShortDate(item.bookingDate)}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-4">
+                          <p className="whitespace-nowrap font-bold text-[#58131d]">
+                            ₹{money(Number(item.unitPrice))}
+                          </p>
+
+                          <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => removeItem(item.cartId)}
+                            aria-label={`Remove ${item.offeringName}`}
+                            title="Remove pooja"
+                            className="cursor-pointer rounded-lg p-2 text-stone-400 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Group total */}
+                  <div className="flex items-center justify-between border-t border-[#eee6da] bg-[#fcfaf6] px-5 py-4 sm:px-6">
                     <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-secondary">
-                        {item.deityName || "Sri Ayyappa"}
+                      <p className="text-xs font-semibold text-stone-500">
+                        This booking subtotal
                       </p>
-                      <h2 className="font-title-lg mt-0.5 text-primary">
-                        {item.offeringName}
-                      </h2>
+                      <p className="mt-1 text-xs text-stone-400">
+                        {group.items.length} pooja(s)
+                      </p>
+                    </div>
+
+                    <p className="text-xl font-extrabold text-[#58131d]">
+                      ₹{money(group.total)}
+                    </p>
+                  </div>
+                </article>
+              ))}
+
+              <a
+                href="#online-booking"
+                className="cursor-pointer inline-flex items-center gap-2 rounded-xl border border-[#e8dfd0] bg-white px-5 py-3 text-sm font-bold text-[#681522] transition hover:bg-[#f8f3e9]"
+              >
+                <ShoppingBag size={16} />
+                Continue Shopping
+              </a>
+            </section>
+
+            {/* Checkout panel */}
+            <aside className="lg:sticky lg:top-24 lg:col-span-4">
+              <div className="overflow-hidden rounded-2xl border border-[#e8dfd0] bg-white shadow-sm">
+                <div className="bg-[#58131d] px-5 py-5 text-white">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-200">
+                    Order Summary
+                  </p>
+
+                  <h2 className="mt-2 text-xl font-extrabold">
+                    Booking Details
+                  </h2>
+
+                  <p className="mt-1 text-xs text-white/70">
+                    Review your total before confirming.
+                  </p>
+                </div>
+
+                <div className="p-5 sm:p-6">
+                  <div className="space-y-3">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-stone-500">Total poojas</span>
+                      <span className="font-bold text-[#58131d]">
+                        {totalPoojas}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between text-sm">
+                      <span className="text-stone-500">
+                        Booking dates
+                      </span>
+                      <span className="font-bold text-[#58131d]">
+                        {groups.length}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 rounded-xl bg-[#faf7f1] p-4">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#58131d]">
+                      Booking Schedule
+                    </p>
+
+                    <div className="mt-3 space-y-3">
+                      {groups.map((group) => (
+                        <div
+                          key={group.key}
+                          className="flex items-start justify-between gap-3 border-b border-stone-200 pb-3 last:border-0 last:pb-0"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-stone-700">
+                              {formatShortDate(group.date)}
+                            </p>
+                            <p className="mt-1 text-[11px] text-stone-500">
+                              {group.items.length} pooja(s)
+                            </p>
+                          </div>
+
+                          <p className="whitespace-nowrap text-xs font-bold text-[#58131d]">
+                            ₹{money(group.total)}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-6">
+                    <label
+                      htmlFor="devotee-name"
+                      className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wide text-[#58131d] sm:text-base"
+                    >
+                      <UserRound size={17} />
+                      Devotee Name <span className="text-red-600">*</span>
+                      {!devoteeName.trim() && (
+                        <span className="ml-auto rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-bold normal-case tracking-normal text-red-600">
+                          Not filled
+                        </span>
+                      )}
+                    </label>
+
+                    <input
+                      id="devotee-name"
+                      type="text"
+                      required
+                      aria-required="true"
+                      aria-invalid={!devoteeName.trim()}
+                      value={devoteeName}
+                      onChange={(event) =>
+                        setDevoteeName(event.target.value)
+                      }
+                      maxLength={150}
+                      placeholder="Please enter the devotee name"
+                      className={`mt-2 min-h-12 w-full cursor-text rounded-xl border px-4 py-3 text-sm font-semibold text-stone-800 outline-none transition placeholder:font-medium placeholder:text-stone-400 focus:border-amber-700 focus:ring-2 focus:ring-amber-100 ${
+                        !devoteeName.trim()
+                          ? "border-red-300 bg-red-50/40"
+                          : "border-stone-200 bg-white"
+                      }`}
+                    />
+                  </div>
+
+                  <div className="mt-5">
+                    <label className="text-xs font-bold uppercase tracking-wider text-stone-700">
+                      Contact Number
+                    </label>
+
+                    <input
+                      type="tel"
+                      value={devoteePhone}
+                      onChange={(event) =>
+                        setDevoteePhone(event.target.value)
+                      }
+                      maxLength={20}
+                      placeholder="Mobile number (optional)"
+                      className="mt-2 w-full rounded-xl border border-stone-200 px-4 py-3 text-sm outline-none transition focus:border-amber-700 focus:ring-2 focus:ring-amber-100"
+                    />
+                  </div>
+
+                  <div className="mt-6 border-t border-stone-100 pt-5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold text-[#58131d]">
+                        Grand Total
+                      </span>
+
+                      <span className="text-2xl font-extrabold text-[#58131d]">
+                        ₹{money(grandTotal)}
+                      </span>
                     </div>
 
                     <button
                       type="button"
-                      onClick={() => removeItem(item.cartId)}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50"
+                      onClick={() => void handleCheckout()}
+                      disabled={submitting || !items.length}
+                      className="cursor-pointer mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#681522] px-5 py-4 text-sm font-bold text-white transition hover:bg-[#4e101a] disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      <Trash2 size={14} />
-                      Remove
+                      {submitting ? (
+                        <>
+                          <Loader2
+                            size={18}
+                            className="animate-spin"
+                          />
+                          Creating Bookings...
+                        </>
+                      ) : (
+                        <>
+                          {createdBookings.length > 0 ? "Continue to Payment" : "Confirm Bookings"}
+                          <ArrowRight size={17} />
+                        </>
+                      )}
                     </button>
-                  </div>
 
-                  <div className="space-y-5 p-5">
-                    {/* Devotee Info Strip */}
-                    <div className="grid grid-cols-1 gap-3 rounded-lg border border-outline-variant/40 bg-surface p-3.5 sm:grid-cols-2">
-                      <div className="flex items-center gap-2.5">
-                        <UserRound
-                          size={15}
-                          className="shrink-0 text-secondary"
-                        />
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-medium text-on-surface-variant">
-                            Devotee
-                          </p>
-                          <p className="truncate text-sm font-semibold text-primary">
-                            {item.devoteeName || "Not provided"}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2.5">
-                        <Star size={15} className="shrink-0 text-secondary" />
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-medium text-on-surface-variant">
-                            Nakshatra
-                          </p>
-                          <p className="truncate text-sm font-semibold text-primary">
-                            {item.nakshatraName || "Not provided"}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Schedules List */}
-                    <div>
-                      <div className="mb-3 flex items-center justify-between">
-                        <h3 className="text-xs font-semibold uppercase tracking-wider text-secondary">
-                          Selected Schedules
-                        </h3>
-                        <span className="rounded-full bg-surface-container px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-                          {item.schedules.length} slot
-                          {item.schedules.length === 1 ? "" : "s"}
-                        </span>
-                      </div>
-
-                      <div className="space-y-3">
-                        {item.schedules.map((schedule) => (
-                          <div
-                            key={schedule.scheduleId}
-                            className="rounded-xl border border-outline-variant/50 bg-white p-4"
-                          >
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="space-y-1.5">
-                                <p className="flex items-center gap-2 text-sm font-semibold text-primary">
-                                  <CalendarDays
-                                    size={15}
-                                    className="text-secondary"
-                                  />
-                                  {formatDate(schedule.date)}
-                                </p>
-
-                                <p className="flex items-center gap-2 text-xs text-on-surface-variant">
-                                  <Clock3
-                                    size={14}
-                                    className="text-secondary"
-                                  />
-                                  {formatTime(schedule.startTime)} –{" "}
-                                  {formatTime(schedule.endTime)}
-                                </p>
-                              </div>
-
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  removeSchedule(
-                                    item.cartId,
-                                    schedule.scheduleId,
-                                  )
-                                }
-                                title="Remove this schedule"
-                                aria-label="Remove schedule"
-                                className="cursor-pointer rounded-md p-1.5 text-on-surface-variant transition-colors hover:bg-red-50 hover:text-red-600"
-                              >
-                                <X size={16} />
-                              </button>
-                            </div>
-
-                            <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-outline-variant/40 pt-3.5">
-                              <div className="flex items-center gap-2.5">
-                                <span className="text-xs font-medium text-on-surface-variant">
-                                  Devotees:
-                                </span>
-                                <button
-                                  type="button"
-                                  disabled={schedule.quantity <= 1}
-                                  onClick={() =>
-                                    updateQuantity(
-                                      item.cartId,
-                                      schedule.scheduleId,
-                                      schedule.quantity - 1,
-                                    )
-                                  }
-                                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-outline-variant bg-white text-primary transition-colors hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-40"
-                                >
-                                  <Minus size={14} />
-                                </button>
-
-                                <span className="min-w-6 text-center text-sm font-bold tabular-nums text-primary">
-                                  {schedule.quantity}
-                                </span>
-
-                                <button
-                                  type="button"
-                                  disabled={
-                                    schedule.quantity >= schedule.available
-                                  }
-                                  onClick={() =>
-                                    updateQuantity(
-                                      item.cartId,
-                                      schedule.scheduleId,
-                                      schedule.quantity + 1,
-                                    )
-                                  }
-                                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-outline-variant bg-white text-primary transition-colors hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-40"
-                                >
-                                  <Plus size={14} />
-                                </button>
-                              </div>
-
-                              <p className="text-sm font-bold tabular-nums text-primary-container">
-                                ₹
-                                {(
-                                  item.unitPrice * schedule.quantity
-                                ).toLocaleString("en-IN")}
-                              </p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Item Subtotal */}
-                    <div className="flex items-center justify-between border-t border-outline-variant/50 pt-4">
-                      <span className="text-sm font-medium text-on-surface-variant">
-                        {item.offeringName} Subtotal
-                      </span>
-                      <span className="text-base font-bold tabular-nums text-primary">
-                        ₹{calculateItemTotal(item).toLocaleString("en-IN")}
-                      </span>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-
-            {/* RIGHT COLUMN: STICKY CART SUMMARY */}
-            <aside className="lg:sticky lg:top-24 lg:col-span-4">
-              <div className="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-xs sm:p-6">
-                <h2 className="font-title-lg border-b border-outline-variant/50 pb-4 text-primary">
-                  Order Summary
-                </h2>
-
-                <div className="space-y-3 py-4 text-sm text-on-surface-variant">
-                  <div className="flex justify-between">
-                    <span>Offerings</span>
-                    <span className="font-semibold tabular-nums text-primary">
-                      {items.length}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between">
-                    <span>Total Schedules</span>
-                    <span className="font-semibold tabular-nums text-primary">
-                      {totalSchedules}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between">
-                    <span>Total Devotees</span>
-                    <span className="font-semibold tabular-nums text-primary">
-                      {totalDevotees}
-                    </span>
+                    <p className="mt-3 text-center text-[11px] leading-5 text-stone-500">
+                      {createdBookings.length > 0
+                        ? "Your bookings are created. Continue to submit your payment proof."
+                        : "Your bookings will be created as pending. Payment confirmation is a separate step."}
+                    </p>
                   </div>
                 </div>
+              </div>
 
-                <div className="flex items-baseline justify-between border-t border-outline-variant/50 pt-4">
-                  <span className="text-sm font-semibold text-primary">
-                    Grand Total
-                  </span>
-                  <span className="text-2xl font-bold tabular-nums text-primary-container">
-                    ₹{grandTotal.toLocaleString("en-IN")}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleContinue}
-                  disabled={!items.length}
-                  className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary-container px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Continue to Checkout
-                  <ArrowRight size={16} />
-                </button>
-
-                <a
-                  href="#online-booking"
-                  className="mt-2.5 inline-flex w-full cursor-pointer items-center justify-center rounded-lg border border-outline-variant px-5 py-2.5 text-xs font-semibold text-primary transition-colors hover:bg-surface-container-low"
-                >
-                  Add Another Pooja
-                </a>
-
-                {checkoutMessage && (
-                  <div className="mt-4 rounded-lg border border-secondary-fixed-dim/60 bg-surface-container-low p-3 text-xs leading-5 text-on-surface-variant">
-                    {checkoutMessage}
-                  </div>
-                )}
-
-                <div className="mt-4 flex items-start gap-2 rounded-lg bg-surface p-3 text-xs leading-5 text-on-surface-variant">
-                  <AlertCircle
-                    size={15}
-                    className="mt-0.5 shrink-0 text-secondary"
-                  />
-                  <p>
-                    Availability is verified again before final confirmation.
-                    Items in your cart do not reserve capacity.
-                  </p>
-                </div>
+              <div className="mt-4 flex items-start gap-2 rounded-xl border border-[#e8dfd0] bg-white p-4 text-xs leading-5 text-stone-500">
+                <AlertCircle
+                  size={15}
+                  className="mt-0.5 shrink-0 text-amber-700"
+                />
+                <p>
+                  Each date is a separate booking. Removing one booking will not remove
+                  your other selected dates.
+                </p>
               </div>
             </aside>
           </div>
         )}
       </div>
+
+      {paymentOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/60 p-3 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="payment-dialog-title"
+        >
+          <div className="my-auto w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-start justify-between gap-4 bg-[#58131d] px-5 py-5 text-white sm:px-7">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-200">
+                  Secure payment submission
+                </p>
+                <h2 id="payment-dialog-title" className="mt-2 text-xl font-extrabold sm:text-2xl">
+                  Complete Your Payment
+                </h2>
+                <p className="mt-1 text-xs text-white/75">
+                  One payment for all selected booking dates.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPaymentOpen(false)}
+                disabled={paymentSubmitting}
+                aria-label="Close payment window"
+                className="cursor-pointer rounded-lg p-2 text-white/80 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed"
+              >
+                <X size={21} />
+              </button>
+            </div>
+
+            <div className="max-h-[75vh] space-y-5 overflow-y-auto p-5 sm:p-7">
+              <div className="rounded-xl border border-amber-200 bg-[#fffaf0] p-4 text-center">
+                <p className="text-xs font-bold uppercase tracking-wider text-stone-600">
+                  Total amount to pay
+                </p>
+                <p className="mt-2 text-3xl font-black text-[#58131d]">
+                  ₹{money(createdBookings.reduce((sum, booking) => sum + booking.totalAmount, 0))}
+                </p>
+                <p className="mt-1 text-xs text-stone-500">
+                  {createdBookings.length} booking(s)
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-stone-200 p-4">
+                <h3 className="text-sm font-extrabold text-[#58131d]">
+                  Scan QR code to pay
+                </h3>
+                <div className="mt-3 flex justify-center rounded-xl bg-white p-3">
+                  <img
+                    src="/assets/qr.jpg"
+                    alt="Sri Ayyappa Kshetram UPI payment QR code"
+                    className="h-auto max-h-72 w-full max-w-[280px] object-contain"
+                  />
+                </div>
+                <p className="mt-2 text-center text-xs text-stone-500">
+                  Scan using any UPI app and pay the exact amount shown above.
+                </p>
+              </div>
+
+              <div>
+                <label htmlFor="payment-transaction-id" className="text-sm font-bold text-[#58131d]">
+                  UPI Transaction ID / UTR
+                  <span className="ml-2 text-xs font-medium text-stone-400">(optional if screenshot uploaded)</span>
+                </label>
+                <input
+                  id="payment-transaction-id"
+                  type="text"
+                  value={transactionId}
+                  onChange={(event) => setTransactionId(event.target.value)}
+                  maxLength={100}
+                  placeholder="Enter your UPI transaction ID"
+                  className="mt-2 min-h-12 w-full rounded-xl border border-stone-200 px-4 py-3 text-sm outline-none transition focus:border-amber-700 focus:ring-2 focus:ring-amber-100"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="payment-screenshot" className="text-sm font-bold text-[#58131d]">
+                  Payment Screenshot
+                  <span className="ml-2 text-xs font-medium text-stone-400">(optional if UTR entered)</span>
+                </label>
+                <label
+                  htmlFor="payment-screenshot"
+                  className="mt-2 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-stone-300 bg-stone-50 px-4 py-5 text-center transition hover:border-amber-700 hover:bg-amber-50/50"
+                >
+                  <Upload size={22} className="text-[#681522]" />
+                  <span className="mt-2 text-sm font-bold text-stone-700">
+                    {paymentScreenshot ? paymentScreenshot.name : "Choose payment screenshot"}
+                  </span>
+                  <span className="mt-1 text-xs text-stone-500">Image only · Maximum 5 MB</span>
+                </label>
+                <input
+                  id="payment-screenshot"
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(event) => setPaymentScreenshot(event.target.files?.[0] || null)}
+                />
+                {paymentScreenshot && (
+                  <button
+                    type="button"
+                    onClick={() => setPaymentScreenshot(null)}
+                    className="mt-2 cursor-pointer text-xs font-semibold text-red-600 hover:underline"
+                  >
+                    Remove selected screenshot
+                  </button>
+                )}
+              </div>
+
+              {paymentError && (
+                <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                  <AlertCircle size={17} className="mt-0.5 shrink-0" />
+                  <p>{paymentError}</p>
+                </div>
+              )}
+
+              <div className="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+                Your bookings will remain pending until the temple administrator verifies your payment. Submitting proof does not automatically confirm your bookings.
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void handlePaymentSubmit()}
+                disabled={paymentSubmitting}
+                className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#681522] px-5 py-3 text-sm font-extrabold text-white transition hover:bg-[#4e101a] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {paymentSubmitting ? (
+                  <>
+                    <Loader2 size={18} className="animate-spin" />
+                    Submitting Payment Proof...
+                  </>
+                ) : (
+                  <>
+                    Submit Payment Details
+                    <ArrowRight size={17} />
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

@@ -18,6 +18,8 @@ import {
 } from "../data/templeData";
 import { SacredImage } from "../components/SacredImage";
 
+const HERO_COVER_IMAGE = "/assets/cover1.jpg";
+
 const SEASONAL_HIGHLIGHTS = [
   {
     badge: "Nov – Jan",
@@ -61,12 +63,12 @@ export function TempleTimingsPage() {
   return (
     <main className="w-full overflow-x-clip bg-surface text-on-surface">
       {/* =====================================================
-          01. HERO BANNER
+1. HERO BANNER
       ===================================================== */}
       <section className="relative flex min-h-[380px] items-center bg-primary pt-28 pb-20 sm:min-h-[440px] sm:pt-32 sm:pb-24">
         <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: `url('${TEMPLE_IMAGES.timingsHero}')` }}
+          className="absolute inset-0 bg-cover bg-[center_58%] bg-no-repeat"
+          style={{ backgroundImage: `url('${HERO_COVER_IMAGE}')` }}
           aria-hidden="true"
         />
 
@@ -96,7 +98,7 @@ export function TempleTimingsPage() {
       </section>
 
       {/* =====================================================
-          02. DAILY SCHEDULE & LOCATION
+02. DAILY SCHEDULE & LOCATION
       ===================================================== */}
       <section className="relative z-10 mx-auto -mt-10 w-full max-w-7xl px-4 pb-16 sm:-mt-12 sm:px-8 sm:pb-24 lg:px-12">
         <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-8">
@@ -247,7 +249,7 @@ export function TempleTimingsPage() {
       </section>
 
       {/* =====================================================
-          03. SEASONAL & FESTIVAL SCHEDULE HIGHLIGHTS
+03. SEASONAL & FESTIVAL SCHEDULE HIGHLIGHTS
       ===================================================== */}
       <section className="border-t border-outline-variant/50 bg-surface-container-lowest py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">

@@ -1,437 +1,478 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  ArrowRight,
-  BookOpen,
-  Flame,
-  HeartHandshake,
-  Music,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Landmark,
+  X,
+  ZoomIn,
 } from "lucide-react";
 
-import {
-  PageRoute,
-  SACRED_STRUCTURES,
-  TEMPLE_IMAGES,
-} from "../data/templeData";
-import { SacredImage } from "../components/SacredImage";
+import { SACRED_STRUCTURES } from "../data/templeData";
 
 interface AboutPageProps {
-  onNavigate: (page: PageRoute) => void;
+  onNavigate: (
+    page:
+      | "home"
+      | "about-us"
+      | "temple-timings"
+      | "online-booking"
+      | "gallery"
+      | "donations"
+      | "contact-us"
+      | "administration"
+  ) => void;
 }
 
-const FALLBACK_TEMPLE_IMAGE =
-  "https://templesinkerala.org/uploads/2024/10/1728456602_82fea7d738898df53001.jpg";
+const HERO_COVER_IMAGE = "/assets/cover1.jpg";
 
-interface StatItem {
-  target: number;
-  suffix?: string;
-  startFrom?: number;
-  label: string;
-  sublabel: string;
-}
+const KEY_STATS = [
+  { value: "1973", label: "Founded as Bhajana Madam" },
+  { value: "1991", label: "Ayyappa Prathishta" },
+  { value: "2016", label: "Maha Kumbhabhishekam" },
+  { value: "2026", label: "Dwajasthambam Prathishta" },
+];
 
-const TEMPLE_STATS: StatItem[] = [
+// Separate chronological milestones (not linked to any photo)
+const TEMPLE_MILESTONES = [
   {
-    target: 1973,
-    startFrom: 1940,
-    label: "Year Established",
-    sublabel: "Founded as a Bhajana Madam",
+    year: "2 September 1973",
+    title: "The Beginning — Bhajana Madam",
+    paragraphs: [
+      "The history of Sri Ayyappa Kshetram began on 2 September 1973. Through the efforts of Sri Gopalan Kutty Guruswamy, Sri Kuttan Guruswamy and other spiritual elders, a Bhajana Madam dedicated to Lord Sri Ayyappa was established within the C.P.W.D. Quarters.",
+      "What began as a humble place for prayer and bhajans gradually grew through the faith, support and dedication of devotees.",
+    ],
   },
   {
-    target: 50,
-    suffix: "+",
-    label: "Years of Worship",
-    sublabel: "Unbroken daily rituals",
+    year: "Spiritual Guidance",
+    title: "The Divine Guidance of Kanchi Maha Periyava",
+    paragraphs: [
+      "Devotees who visited Kanchi Maha Periyava explained that a Bhajana Madam had been established in the neighbourhood and that regular bhajans were being conducted there.",
+      "Recognising the spiritual significance of the place, Kanchi Maha Periyava blessed the devotees with the guidance that a temple for Lord Sri Ayyappa should be established at the very same location. This divine guidance became an important inspiration for the Bhajana Madam to grow into a temple.",
+    ],
   },
   {
-    target: 8,
-    label: "Sacred Structures",
-    sublabel: "Traditional Kerala Vastu",
+    year: "1991 — Vaikasi, Uthiram",
+    title: "Consecration of Lord Sri Ayyappa",
+    paragraphs: [
+      "Following the guidance of Kanchi Maha Periyava and with the wholehearted support of devotees, the Panchaloha idol of Lord Sri Ayyappa was consecrated during the Uthiram star in the Tamil month of Vaikasi in 1991.",
+      "The Prathishta was performed by the temple Thanthri, Brahmasri Keezhakkupatt Vasudevan Namboothirippad. With this sacred consecration, the humble Bhajana Madam took shape as a temple dedicated to Lord Sri Ayyappa.",
+    ],
   },
   {
-    target: 365,
-    label: "Days a Year",
-    sublabel: "Continuous Agamic poojas",
+    year: "Temple Design & Blessings",
+    title: "A Traditional Kerala Temple Design",
+    paragraphs: [
+      "The architectural design of the temple was prepared by the renowned Kerala temple architect, Kanippayur Krishnan Namboothirippad.",
+      "Guruswamy took the design to the Kanchi Math and presented it to the revered elders, seeking their blessings. Kunkumarchana was also performed there. With their blessings, the design became the foundation for the temple construction.",
+    ],
+  },
+  {
+    year: "2014",
+    title: "Devaprasannam and the Temple Development Plan",
+    paragraphs: [
+      "An important Devaprasannam was conducted in 2014 by Sri Mohandas Panicker in the presence of the temple Thanthri and devotees. The Devaprasannam indicated the need for the consecration of the subsidiary deities alongside the existing Sri Ayyappa Sreekovil, and guided the next phase of temple development.",
+      "The development plan included the Ganapathi and Bhagavathi Sreekovils, Thidappalli, Valiyambalam, Chuttambalam, Namaskara Mandapam, Balikkalpura and the Ayyappa Sreekovil.",
+      "The architectural plans and drawings were prepared by Sri Unnikrishnan Namboothiri of Pazhangapparambu, Thrissur, a specialist in traditional temple architecture. The construction work was led and completed by Sri Shajikumar, a renowned temple construction specialist from Malappuram, Kerala.",
+    ],
+  },
+  {
+    year: "Traditional Craftsmanship",
+    title: "A Temple Built in Granite",
+    paragraphs: [
+      "A distinctive feature of the Kshetram is its granite construction. Rather than relying on ordinary brick construction, the temple was built with durable granite, following traditional Kerala temple architectural principles.",
+      "Each part of the structure was created to reflect the spiritual traditions, strength and artistic character of Kerala temple architecture.",
+    ],
+  },
+  {
+    year: "10 July 2016",
+    title: "Maha Kumbhabhishekam",
+    paragraphs: [
+      "A major milestone in the temple's journey was the Maha Kumbhabhishekam, which was performed on 10 July 2016.",
+      "Further renovation and construction works connected with the Nalambalam and Chuttambalam were completed on 9 November 2019, adding to the architectural beauty and spiritual significance of the Kshetram.",
+    ],
+  },
+  {
+    year: "22 January 2026",
+    title: "Dwajasthambam Prathishta",
+    paragraphs: [
+      "The consecration of the sacred Dwajasthambam fulfilled a long-cherished wish of the devotees and became another golden milestone in the temple's history.",
+      "The design was prepared by Sri Unnikrishnan Namboothiri of Pazhangapparambu, Thrissur. The construction work was carried out by Sri Gopinathan and Sri Shaji. The sacred Dwajasthambam Prathishta was performed on 22 January 2026 by the Thanthri, Brahmasri Keezhakkupatt Vasudevan Namboothirippad.",
+    ],
   },
 ];
 
-const JOURNEY_MILESTONES = [
+// Separate archival photos — zero year labels, zero captions
+const PORTRAIT_PHOTOS = [
   {
-    phase: "1973",
-    title: "The Bhajana Madam Origins",
-    description:
-      "A small group of devotees in C.P.W.D Quarters, K.K. Nagar came together to establish a humble Bhajana Madam for weekly prayers, Ayyappa bhajans, and Mandala season observances.",
+    src: "/assets/history/history1.JPG",
+    alt: "Historical photograph from Sri Ayyappa Kshetram",
   },
   {
-    phase: "Consecration",
-    title: "Devaprasannam & Kshetra Nirmanam",
-    description:
-      "Guided by the sacred Devaprasannam, the sanctum was expanded into a traditional Kerala-style temple featuring eight canonical structures built to strict Tantric and Vastu proportions.",
+    src: "/assets/history/history3.JPG",
+    alt: "Historical photograph from Sri Ayyappa Kshetram",
   },
   {
-    phase: "Today",
-    title: "A Living Tantric Sanctum in Chennai",
-    description:
-      "Now in its sixth decade, the Kshetram preserves Sabarimala's ritual discipline—from daily homams and Usha Pooja to annual Utsavams, cultural classes, and community Annadanam.",
+    src: "/assets/history/history5.JPG",
+    alt: "Historical photograph from Sri Ayyappa Kshetram",
   },
 ];
 
-const SEVA_ACTIVITIES = [
+const LANDSCAPE_PHOTOS = [
   {
-    title: "Bhajanai",
-    tag: "Weekly & Festival Evenings",
-    description:
-      "Devotional singing sessions honoring the temple's 1973 Bhajana Madam origins.",
-    icon: Music,
+    src: "/assets/history/history2.JPG",
+    alt: "Historical photograph from Sri Ayyappa Kshetram",
   },
   {
-    title: "Sahasranama Japam",
-    tag: "Sacred Chanting",
-    description:
-      "Collective chanting of the thousand sacred names of Lord Ayyappa for peace and focus.",
-    icon: Flame,
-  },
-  {
-    title: "Children's Devotional Classes",
-    tag: "Youth & Heritage",
-    description:
-      "Sloka recitation, traditional stories, and cultural education for younger generations.",
-    icon: BookOpen,
-  },
-  {
-    title: "Social Welfare Activities",
-    tag: "Community Outreach",
-    description:
-      "Annadanam, medical assistance, and community support initiatives.",
-    icon: HeartHandshake,
+    src: "/assets/history/history4.JPG",
+    alt: "Historical photograph from Sri Ayyappa Kshetram",
   },
 ];
 
-function AnimatedNumber({
-  target,
-  startFrom = 0,
-  suffix = "",
-  duration = 1400,
-}: {
-  target: number;
-  startFrom?: number;
-  suffix?: string;
-  duration?: number;
-}) {
-  const [value, setValue] = useState(startFrom);
-  const [hasStarted, setHasStarted] = useState(false);
-  const ref = useRef<HTMLSpanElement>(null);
+const ALL_PHOTOS = [...PORTRAIT_PHOTOS, ...LANDSCAPE_PHOTOS];
 
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
+export function AboutPage(_props: AboutPageProps) {
+  const [selectedPhoto, setSelectedPhoto] = useState<number | null>(null);
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setHasStarted(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.3 },
+  const openPhoto = (src: string) => {
+    const idx = ALL_PHOTOS.findIndex((p) => p.src === src);
+    if (idx !== -1) setSelectedPhoto(idx);
+  };
+
+  const closePreview = () => setSelectedPhoto(null);
+
+  const showPrevious = () => {
+    setSelectedPhoto((current) =>
+      current === null
+        ? null
+        : (current - 1 + ALL_PHOTOS.length) % ALL_PHOTOS.length
     );
+  };
 
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+  const showNext = () => {
+    setSelectedPhoto((current) =>
+      current === null ? null : (current + 1) % ALL_PHOTOS.length
+    );
+  };
 
   useEffect(() => {
-    if (!hasStarted) return;
+    if (selectedPhoto === null) return;
 
-    let frameId: number;
-    const startTime = performance.now();
-
-    const tick = (now: number) => {
-      const progress = Math.min((now - startTime) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const current = Math.round(startFrom + (target - startFrom) * eased);
-      setValue(current);
-
-      if (progress < 1) {
-        frameId = requestAnimationFrame(tick);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelectedPhoto(null);
+      if (event.key === "ArrowLeft") {
+        setSelectedPhoto((current) =>
+          current === null
+            ? null
+            : (current - 1 + ALL_PHOTOS.length) % ALL_PHOTOS.length
+        );
+      }
+      if (event.key === "ArrowRight") {
+        setSelectedPhoto((current) =>
+          current === null ? null : (current + 1) % ALL_PHOTOS.length
+        );
       }
     };
 
-    frameId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frameId);
-  }, [hasStarted, target, startFrom, duration]);
+    document.addEventListener("keydown", handleKeyDown);
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = "";
+    };
+  }, [selectedPhoto]);
 
   return (
-    <span ref={ref} className="tabular-nums">
-      {value}
-      {suffix}
-    </span>
-  );
-}
-
-export function AboutPage({ onNavigate }: AboutPageProps) {
-  return (
-    <main className="w-full overflow-x-clip bg-surface text-on-surface">
-      {/* =====================================================
-          01. ABOUT HERO
-      ===================================================== */}
-      <section className="relative flex min-h-[420px] items-center bg-primary pt-28 pb-20 sm:min-h-[480px] sm:pt-32 sm:pb-24 lg:min-h-[540px]">
+    <main className="w-full overflow-x-clip bg-[#FBF9F4] text-[#342A25]">
+      {/* FULL-BLEED LANDSCAPE HERO */}
+      <section className="relative isolate flex min-h-[340px] items-center overflow-hidden bg-[#240B0A] pb-24 pt-16 sm:min-h-[390px] sm:pb-28 sm:pt-20 lg:min-h-[430px]">
         <img
-          src={TEMPLE_IMAGES.aboutHero || FALLBACK_TEMPLE_IMAGE}
-          alt="Traditional Kerala temple architecture"
-          onError={(event) => {
-            event.currentTarget.onerror = null;
-            event.currentTarget.src = FALLBACK_TEMPLE_IMAGE;
-          }}
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          src={HERO_COVER_IMAGE}
+          alt="Sri Ayyappa Kshetram illuminated sanctum and Dwajasthambam"
+          className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_58%]"
         />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#1E0807]/90 via-[#2D0D0B]/65 to-[#1E0807]/30" />
+        <div className="absolute inset-x-0 bottom-0 -z-10 h-28 bg-gradient-to-t from-[#1E0807]/55 to-transparent" />
 
-        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 via-55% to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-black/25 sm:hidden" />
-
-        <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-8 lg:px-12">
+        <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-12">
           <div className="max-w-2xl">
-            <div className="mb-5 inline-flex items-center gap-2.5 rounded-full bg-black/40 px-3.5 py-1.5 backdrop-blur-xs">
-              <span className="h-px w-5 bg-secondary-fixed-dim" />
-              <span className="font-label-md uppercase text-secondary-fixed-dim">
-                Est. 1973 &bull; K.K. Nagar, Chennai
+            <h1 className="text-3xl font-bold leading-[1.12] tracking-tight text-white sm:text-5xl lg:text-[3.5rem]">
+              The History of
+              <span className="mt-1.5 block text-[#EBC87D]">
+                Sri Ayyappa Kshetram
               </span>
-            </div>
-
-            <h1 className="font-display-lg text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
-              Our Story &amp; Sacred Lineage
             </h1>
 
-            <p className="font-body-lg mt-5 max-w-xl text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)]">
-              How a neighborhood Bhajana Madam founded in 1973 grew into a
-              consecrated Kerala Tantric Kshetram serving generations of
-              devotees.
+            <p className="mt-5 max-w-xl text-sm leading-7 text-white/85 sm:text-base sm:leading-8">
+              From a humble Bhajana Madam to a traditional Kerala-style Ayyappa
+              temple — shaped by spiritual guidance, granite craftsmanship and
+              generations of devotion.
             </p>
           </div>
         </div>
       </section>
 
-      {/* =====================================================
-          02. SCROLLING STATS BAR
-      ===================================================== */}
-      <section className="relative z-10 mx-auto -mt-10 w-full max-w-7xl px-4 sm:-mt-12 sm:px-8 lg:px-12">
-        <div className="overflow-hidden rounded-xl border border-outline-variant/60 bg-outline-variant/40 shadow-[0_12px_36px_rgba(70,0,8,0.08)]">
-          <div className="grid grid-cols-2 gap-px lg:grid-cols-4">
-            {TEMPLE_STATS.map((stat) => (
-              <div
-                key={stat.label}
-                className="bg-surface-container-lowest p-5 sm:p-6 lg:p-7"
-              >
-                <div className="text-3xl font-bold tracking-tight text-primary sm:text-4xl">
-                  <AnimatedNumber
-                    target={stat.target}
-                    startFrom={stat.startFrom}
-                    suffix={stat.suffix}
-                  />
-                </div>
-                <p className="mt-2 text-sm font-semibold text-on-surface">
-                  {stat.label}
-                </p>
-                <p className="mt-0.5 text-xs text-on-surface-variant">
-                  {stat.sublabel}
-                </p>
-              </div>
-            ))}
-          </div>
+      {/* STATS BAR */}
+      <section className="relative z-10 mx-auto -mt-12 w-full max-w-7xl px-4 sm:-mt-14 sm:px-6 lg:px-12">
+        <div className="grid grid-cols-2 divide-x divide-y divide-[#E9DFC9] overflow-hidden rounded-2xl border border-[#E9DFC9] bg-white shadow-[0_14px_40px_rgba(64,30,17,0.1)] sm:divide-y-0 lg:grid-cols-4">
+          {KEY_STATS.map((stat) => (
+            <div
+              key={stat.value}
+              className="flex flex-col justify-center p-4 sm:p-6 lg:p-7"
+            >
+              <p className="text-2xl font-bold tracking-tight text-[#681018] sm:text-3xl">
+                {stat.value}
+              </p>
+              <p className="mt-1 text-xs font-medium leading-5 text-[#75685C] sm:text-sm">
+                {stat.label}
+              </p>
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* =====================================================
-          03. TEMPLE JOURNEY & MILESTONES (NEW ABOUT CONTENT)
-      ===================================================== */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-8 sm:py-24 lg:px-12">
-        <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-16">
-          {/* Left: Courtyard Image */}
-          <div className="lg:sticky lg:top-28 lg:col-span-5">
-            <div className="overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container">
-              <SacredImage
-                src={TEMPLE_IMAGES.aboutCourtyard}
-                alt="Traditional Kerala temple courtyard"
-                className="aspect-[4/3] w-full object-cover lg:aspect-[4/5]"
-                fallbackTitle="Swamiye Saranam Ayyappa"
-              />
-              <div className="border-t border-outline-variant/50 bg-surface-container-lowest px-5 py-4">
-                <p className="text-sm font-semibold text-primary">
-                  Swamiye Saranam Ayyappa
-                </p>
-                <p className="mt-0.5 text-xs text-on-surface-variant">
-                  C.P.W.D Quarters, K.K. Nagar, Chennai – 600078
-                </p>
-              </div>
+      {/* SEPARATE HISTORICAL PHOTOGRAPHS (No years, no captions) */}
+      <section id="photographs" className="scroll-mt-20 py-16 sm:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-12">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className="text-2xl font-bold leading-tight text-[#4A0D12] sm:text-4xl">
+              Glimpses of Our Heritage
+            </h2>
+            <div className="mx-auto mt-4 flex items-center justify-center gap-2">
+              <span className="h-px w-12 bg-[#C49A48]" />
+              <span className="h-2 w-2 rotate-45 bg-[#C49A48]" />
+              <span className="h-px w-12 bg-[#C49A48]" />
             </div>
           </div>
 
-          {/* Right: Structured Journey */}
-          <div className="lg:col-span-7">
-            <p className="font-label-md uppercase text-secondary">
-              01 &bull; The Journey
-            </p>
-
-            <h2 className="font-headline-lg mt-3 text-primary">
-              From a Bhajana Madam to a Consecrated Kerala Kshetram
-            </h2>
-
-            <div className="mt-5 h-0.5 w-14 bg-secondary-fixed-dim" />
-
-            <div className="mt-8 divide-y divide-outline-variant/60 border-y border-outline-variant/60">
-              {JOURNEY_MILESTONES.map((item) => (
-                <div
-                  key={item.phase}
-                  className="grid grid-cols-1 gap-3 py-6 sm:grid-cols-12 sm:gap-6"
+          <div className="mt-10 space-y-4 sm:mt-12 sm:space-y-5">
+            {/* Portrait Row (3) */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
+              {PORTRAIT_PHOTOS.map((photo) => (
+                <button
+                  key={photo.src}
+                  type="button"
+                  onClick={() => openPhoto(photo.src)}
+                  aria-label="View enlarged historical photograph"
+                  className="group relative block aspect-[3/4] w-full cursor-zoom-in overflow-hidden rounded-2xl bg-[#E8E0D2] shadow-[0_12px_30px_rgba(65,39,19,0.1)] ring-1 ring-[#E2D5BC] transition duration-500 hover:shadow-[0_18px_42px_rgba(65,39,19,0.18)]"
                 >
-                  <div className="sm:col-span-3">
-                    <span className="inline-block rounded-md bg-surface-container px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-secondary">
-                      {item.phase}
-                    </span>
-                  </div>
-                  <div className="sm:col-span-9">
-                    <h3 className="font-title-lg text-primary">{item.title}</h3>
-                    <p className="font-body-sm mt-2 text-on-surface-variant">
-                      {item.description}
-                    </p>
-                  </div>
-                </div>
+                  <img
+                    src={photo.src}
+                    alt={photo.alt}
+                    loading="lazy"
+                    className="h-full w-full object-cover object-top transition duration-700 group-hover:scale-[1.03]"
+                  />
+                  <span className="absolute bottom-3 right-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white opacity-90 backdrop-blur-sm transition duration-300 group-hover:bg-[#681018] sm:opacity-0 sm:group-hover:opacity-100">
+                    <ZoomIn size={15} />
+                  </span>
+                </button>
               ))}
             </div>
 
-            <div className="mt-8">
-              <button
-                type="button"
-                onClick={() => onNavigate("about-us")}
-                className="inline-flex cursor-pointer items-center gap-2.5 rounded-lg bg-primary-container px-6 py-3.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary"
-              >
-                <span>Explore Full Temple History</span>
-                <ArrowRight size={16} />
-              </button>
+            {/* Landscape Row (2) */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+              {LANDSCAPE_PHOTOS.map((photo) => (
+                <button
+                  key={photo.src}
+                  type="button"
+                  onClick={() => openPhoto(photo.src)}
+                  aria-label="View enlarged historical photograph"
+                  className="group relative block aspect-[3/2] w-full cursor-zoom-in overflow-hidden rounded-2xl bg-[#E8E0D2] shadow-[0_12px_30px_rgba(65,39,19,0.1)] ring-1 ring-[#E2D5BC] transition duration-500 hover:shadow-[0_18px_42px_rgba(65,39,19,0.18)]"
+                >
+                  <img
+                    src={photo.src}
+                    alt={photo.alt}
+                    loading="lazy"
+                    className="h-full w-full object-cover object-center transition duration-700 group-hover:scale-[1.03]"
+                  />
+                  <span className="absolute bottom-3 right-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white opacity-90 backdrop-blur-sm transition duration-300 group-hover:bg-[#681018] sm:opacity-0 sm:group-hover:opacity-100">
+                    <ZoomIn size={15} />
+                  </span>
+                </button>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* =====================================================
-          04. DEVAPRASANNAM & ARCHITECTURE
-      ===================================================== */}
-      <section className="border-y border-outline-variant/50 bg-surface-container-lowest py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
-          <div className="max-w-2xl">
-            <p className="font-label-md uppercase text-secondary">
-              02 &bull; Devaprasannam &amp; Kshetra Nirmanam
-            </p>
-            <h2 className="font-headline-lg mt-3 text-primary">
-              Eight Sacred Architectural Structures
-            </h2>
-            <p className="font-body-md mt-3 text-on-surface-variant">
-              Constructed in accordance with Kerala Vastu Shastra and Tantric
-              geometry following the sacred Devaprasannam.
-            </p>
-          </div>
-
-          <div className="mt-10 grid grid-cols-1 gap-5 sm:mt-12 sm:grid-cols-2 lg:grid-cols-4">
-            {SACRED_STRUCTURES.map((structure) => (
-              <div
-                key={structure.num}
-                className="rounded-xl border border-outline-variant/60 bg-surface p-5 transition-colors hover:border-secondary-fixed-dim sm:p-6"
-              >
-                <span className="text-xs font-semibold tabular-nums text-secondary">
-                  {structure.num}
-                </span>
-
-                <h3 className="font-title-lg mt-2 text-primary">
-                  {structure.name}
-                </h3>
-
-                <p className="font-body-sm mt-2 text-on-surface-variant">
-                  {structure.longDesc}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          {/* Craftsmanship Credits */}
-          <div className="mt-10 flex flex-col justify-between gap-6 rounded-xl bg-primary p-6 text-on-primary sm:p-8 lg:flex-row lg:items-center">
-            <div>
-              <p className="font-label-md uppercase text-secondary-fixed-dim">
-                Master Craftsmanship
-              </p>
-              <h3 className="font-headline-md mt-2 text-white">
-                Architects of the Sacred Edifice
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="rounded-lg border border-white/10 bg-white/5 px-5 py-4">
-                <p className="text-xs font-medium uppercase tracking-wider text-secondary-fixed-dim">
-                  Architectural Expert
-                </p>
-                <p className="mt-1 text-base font-semibold text-white">
-                  Sri. Unnikrishnan Namboothiri
-                </p>
-              </div>
-
-              <div className="rounded-lg border border-white/10 bg-white/5 px-5 py-4">
-                <p className="text-xs font-medium uppercase tracking-wider text-secondary-fixed-dim">
-                  Temple Constructor
-                </p>
-                <p className="mt-1 text-base font-semibold text-white">
-                  Sri. Shajikumar
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================
-          05. COMMUNITY SEVA & ACTIVITIES
-      ===================================================== */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-8 sm:py-24 lg:px-12">
-        <div className="max-w-2xl">
-          <p className="font-label-md uppercase text-secondary">
-            03 &bull; Devotional Values &amp; Seva
-          </p>
-          <h2 className="font-headline-lg mt-3 text-primary">
-            Community Seva &amp; Activities
-          </h2>
-          <p className="font-body-md mt-3 text-on-surface-variant">
-            Alongside daily rituals, the Kshetram sustains devotional music,
-            youth education, and social welfare initiatives.
-          </p>
-        </div>
-
-        <div className="mt-10 grid grid-cols-1 gap-5 sm:mt-12 sm:grid-cols-2 lg:grid-cols-4">
-          {SEVA_ACTIVITIES.map((activity) => {
-            const Icon = activity.icon;
-            return (
-              <div
-                key={activity.title}
-                className="flex flex-col justify-between rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-6 transition-colors hover:border-secondary-fixed-dim"
-              >
-                <div>
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-container text-primary-container">
-                    <Icon size={20} strokeWidth={1.8} />
-                  </div>
-
-                  <h3 className="font-title-lg mt-5 text-primary">
-                    {activity.title}
-                  </h3>
-
-                  <p className="font-body-sm mt-2 text-on-surface-variant">
-                    {activity.description}
+      {/* SEPARATE CHRONOLOGICAL MILESTONES (Years only here, no photos) */}
+      <section
+        id="history"
+        className="scroll-mt-20 border-y border-[#E9DFC9] bg-white py-16 sm:py-24"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-12">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
+            <div className="lg:col-span-4">
+              <div className="lg:sticky lg:top-24">
+                <div className="inline-flex items-center gap-2 text-[#A27B37]">
+                  <Calendar size={16} />
+                  <p className="text-xs font-bold uppercase tracking-[0.18em]">
+                    The temple&apos;s journey
                   </p>
                 </div>
 
-                <span className="mt-6 border-t border-outline-variant/50 pt-4 text-xs font-semibold uppercase tracking-wider text-secondary">
-                  {activity.tag}
-                </span>
+                <h2 className="mt-3 text-2xl font-bold leading-tight text-[#4A0D12] sm:text-3xl lg:text-4xl">
+                  Important Milestones in Our History
+                </h2>
+
+                <p className="mt-4 text-sm leading-7 text-[#75695E] sm:text-base">
+                  Each milestone reflects the devotion, service and collective
+                  efforts that shaped Sri Ayyappa Kshetram over five decades.
+                </p>
               </div>
-            );
-          })}
+            </div>
+
+            <div className="relative lg:col-span-8">
+              <div className="absolute bottom-6 left-[15px] top-6 w-px bg-[#E8DDC9] sm:left-[19px]" />
+
+              <div className="space-y-6">
+                {TEMPLE_MILESTONES.map((item, index) => (
+                  <article
+                    key={item.title}
+                    className="group relative pl-10 sm:pl-14"
+                  >
+                    <span className="absolute left-0 top-6 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#C49A48] bg-white text-[11px] font-bold text-[#946B25] shadow-sm transition group-hover:bg-[#681018] group-hover:text-white sm:h-10 sm:w-10 sm:text-xs">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+
+                    <div className="rounded-2xl border border-[#E9DFC9] bg-[#FBF9F4] p-5 transition duration-200 hover:border-[#C49A48] hover:shadow-md sm:p-7">
+                      <span className="inline-flex rounded-md bg-[#F3EBD9] px-3 py-1 text-xs font-bold tracking-wide text-[#946B25]">
+                        {item.year}
+                      </span>
+
+                      <h3 className="mt-3 text-lg font-bold text-[#4A0D12] sm:text-xl">
+                        {item.title}
+                      </h3>
+
+                      <div className="mt-3 space-y-3">
+                        {item.paragraphs.map((paragraph) => (
+                          <p
+                            key={paragraph}
+                            className="text-sm leading-7 text-[#75695E] sm:text-[15px]"
+                          >
+                            {paragraph}
+                          </p>
+                        ))}
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       </section>
+
+      {/* SACRED ARCHITECTURE (Master Artisans block removed) */}
+      <section
+        id="architecture"
+        className="scroll-mt-20 mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-12"
+      >
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div className="max-w-3xl">
+            <div className="inline-flex items-center gap-2 text-[#9E752E]">
+              <Landmark size={18} />
+              <p className="text-xs font-bold uppercase tracking-[0.18em]">
+                Architecture &amp; heritage
+              </p>
+            </div>
+
+            <h2 className="mt-3 text-2xl font-bold text-[#4A0D12] sm:text-3xl lg:text-4xl">
+              Traditional Kerala Temple Architecture
+            </h2>
+          </div>
+
+          <p className="shrink-0 text-xs font-bold uppercase tracking-[0.14em] text-[#8A7D70]">
+            {SACRED_STRUCTURES.length} Sacred Structures
+          </p>
+        </div>
+
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {SACRED_STRUCTURES.map((structure) => (
+            <article
+              key={structure.num}
+              className="group relative overflow-hidden rounded-2xl border border-[#E9DFC9] bg-white p-6 transition duration-200 hover:-translate-y-1 hover:border-[#C49A48] hover:shadow-lg"
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F5EEDC] text-xs font-bold text-[#946B25]">
+                  {structure.num}
+                </span>
+                <span className="ml-3 h-px flex-1 bg-[#E9DFC9]" />
+              </div>
+
+              <h3 className="mt-4 text-base font-bold text-[#4A0D12]">
+                {structure.name}
+              </h3>
+
+              <p className="mt-2 text-sm leading-6 text-[#6E6358]">
+                {structure.longDesc}
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* PHOTO LIGHTBOX (No year or caption text) */}
+      {selectedPhoto !== null && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-3 backdrop-blur-sm sm:p-6"
+          onClick={closePreview}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Historical photograph preview"
+        >
+          <button
+            type="button"
+            onClick={closePreview}
+            aria-label="Close photo preview"
+            className="absolute right-4 top-4 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition hover:bg-white/20 sm:right-7 sm:top-7"
+          >
+            <X size={23} />
+          </button>
+
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              showPrevious();
+            }}
+            aria-label="Previous photograph"
+            className="absolute left-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/40 text-white transition hover:bg-[#681018] sm:left-6 sm:h-12 sm:w-12"
+          >
+            <ChevronLeft size={24} />
+          </button>
+
+          <div
+            className="flex max-h-[90dvh] w-full max-w-5xl flex-col items-center"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex min-h-0 w-full flex-1 items-center justify-center">
+              <img
+                src={ALL_PHOTOS[selectedPhoto].src}
+                alt={ALL_PHOTOS[selectedPhoto].alt}
+                className="max-h-[78dvh] max-w-full rounded-lg object-contain shadow-2xl"
+              />
+            </div>
+
+            <p className="mt-4 text-xs font-semibold tracking-[0.2em] text-[#E8C477]">
+              {selectedPhoto + 1} / {ALL_PHOTOS.length}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              showNext();
+            }}
+            aria-label="Next photograph"
+            className="absolute right-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/40 text-white transition hover:bg-[#681018] sm:right-6 sm:h-12 sm:w-12"
+          >
+            <ChevronRight size={24} />
+          </button>
+        </div>
+      )}
     </main>
   );
 }

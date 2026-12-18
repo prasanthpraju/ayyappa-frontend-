@@ -1,5 +1,8 @@
-
 import api from "./api";
+
+// ==========================================
+// STRAPI MEDIA
+// ==========================================
 
 export interface StrapiMedia {
   id: number;
@@ -7,19 +10,16 @@ export interface StrapiMedia {
   url: string;
   name: string;
   alternativeText?: string | null;
+  width?: number;
+  height?: number;
+  formats?: Record<string, unknown>;
 }
 
-export interface Deity {
-  id: number;
-  documentId: string;
-  name: string;
-  slug: string;
-  description?: string;
-  image?: StrapiMedia | null;
-  isActive: boolean;
-  sortOrder: number;
-  offerings?: Offering[];
-}
+// ==========================================
+// POOJA / OFFERING
+// ==========================================
+
+export type OfferingAvailabilityType = "DAILY" | "SPECIAL";
 
 export interface Offering {
   id: number;
@@ -29,11 +29,25 @@ export interface Offering {
   price: number;
   description?: unknown;
   image?: StrapiMedia | null;
-  bookingType: "SINGLE_DAY" | "MULTIPLE_DAY" | "E_KANIKA";
+
+  availabilityType: OfferingAvailabilityType;
+  specialDates?: string[] | null;
+  advanceBookingDays?: number;
+
   isActive: boolean;
   sortOrder: number;
-  deity?: Deity | null;
+
+  showAdvertisement: boolean;
+  advertisementTitle?: string | null;
+  advertisementDescription?: string | null;
+  advertisementMedia?: StrapiMedia | null;
+  advertisementStartDate?: string | null;
+  advertisementEndDate?: string | null;
 }
+
+// ==========================================
+// NAKSHATRA
+// ==========================================
 
 export interface Nakshatra {
   id: number;
@@ -42,9 +56,13 @@ export interface Nakshatra {
   isActive: boolean;
 }
 
+// ==========================================
+// STRAPI RESPONSE
+// ==========================================
+
 interface StrapiListResponse<T> {
   data: T[];
-  meta: {
+  meta?: {
     pagination?: {
       page: number;
       pageSize: number;
@@ -54,23 +72,10 @@ interface StrapiListResponse<T> {
   };
 }
 
-// Fetch active deities
-export const getDeities = async (): Promise<Deity[]> => {
-  const response = await api.get<StrapiListResponse<Deity>>(
-    "/deities",
-    {
-      params: {
-        "filters[isActive][$eq]": true,
-        "sort[0]": "sortOrder:asc",
-        "populate[image]": true,
-      },
-    }
-  );
+// ==========================================
+// FETCH ACTIVE POOJAS
+// ==========================================
 
-  return response.data.data;
-};
-
-// Fetch active offerings with deity and image
 export const getOfferings = async (): Promise<Offering[]> => {
   const response = await api.get<StrapiListResponse<Offering>>(
     "/offerings",
@@ -78,8 +83,9 @@ export const getOfferings = async (): Promise<Offering[]> => {
       params: {
         "filters[isActive][$eq]": true,
         "sort[0]": "sortOrder:asc",
+        "pagination[page]": 1,
+        "pagination[pageSize]": 100,
         "populate[image]": true,
-        "populate[deity]": true,
       },
     }
   );
@@ -87,7 +93,10 @@ export const getOfferings = async (): Promise<Offering[]> => {
   return response.data.data;
 };
 
-// Fetch active Nakshatras
+// ==========================================
+// FETCH ACTIVE NAKSHATRAS
+// ==========================================
+
 export const getNakshatras = async (): Promise<Nakshatra[]> => {
   const response = await api.get<StrapiListResponse<Nakshatra>>(
     "/nakshatras",
@@ -95,9 +104,63 @@ export const getNakshatras = async (): Promise<Nakshatra[]> => {
       params: {
         "filters[isActive][$eq]": true,
         "sort[0]": "name:asc",
+        "pagination[page]": 1,
+        "pagination[pageSize]": 100,
       },
     }
   );
 
   return response.data.data;
+};
+
+// ==========================================
+// GET POOJA BY DOCUMENT ID
+// ==========================================
+
+export const getOfferingById = async (
+  documentId: string
+): Promise<Offering | null> => {
+  if (!documentId) return null;
+
+  const response = await api.get<{ data: Offering }>(
+    `/offerings/${encodeURIComponent(documentId)}`,
+    {
+      params: {
+        "populate[image]": true,
+      },
+    }
+  );
+
+  return response.data.data || null;
+};
+
+// ==========================================
+// GET NAKSHATRA BY DOCUMENT ID
+// ==========================================
+
+export const getNakshatraById = async (
+  documentId: string
+): Promise<Nakshatra | null> => {
+  if (!documentId) return null;
+
+  const response = await api.get<{ data: Nakshatra }>(
+    `/nakshatras/${encodeURIComponent(documentId)}`
+  );
+
+  return response.data.data || null;
+};
+
+// ==========================================
+// FETCH ACTIVE SPECIAL POOJA ADVERTISEMENTS
+// ==========================================
+
+export const getSpecialPoojaAdvertisements = async (): Promise<Offering[]> => {
+  const response = await api.get<{
+    success: boolean;
+    date: string;
+    count: number;
+    data: Offering[];
+  }>("/offerings/advertisements");
+
+  return response.data.data || [];
 };

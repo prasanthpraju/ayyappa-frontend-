@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -13,10 +12,10 @@ import { Footer } from "./components/Footer";
 import { HomePage } from "./pages/HomePage";
 import { AboutPage } from "./pages/AboutPage";
 import { AdministrationPage } from "./pages/AdministrationPage";
-import { PoojaServicesPage } from "./pages/PoojaServicesPage";
+
 import OnlineBookingPage from "./pages/OnlineBookingPage";
 import { TempleTimingsPage } from "./pages/TempleTimingsPage";
-import { FestivalsEventsPage } from "./pages/FestivalsEventsPage";
+
 import GalleryPage from "./pages/GalleryPage";
 import { DonationPage } from "./pages/DonationPage";
 import { ContactUsPage } from "./pages/ContactUsPage";
@@ -29,6 +28,19 @@ const CUSTOMER_ID_KEY = "sak_customer_id";
 
 const CART_TTL = 30 * 24 * 60 * 60 * 1000;
 
+interface PendingCartItem {
+  cartId: string;
+  offeringDocumentId: string;
+  offeringName: string;
+  availabilityType: "DAILY" | "SPECIAL";
+  nakshatraDocumentId: string;
+  nakshatraName: string;
+  bookingDate: string;
+  unitPrice: number;
+}
+
+type ToastState = { type: "success" | "error" | "info"; message: string } | null;
+
 const VALID_ROUTES: PageRoute[] = [
   "home",
   "about-us",
@@ -37,8 +49,6 @@ const VALID_ROUTES: PageRoute[] = [
   "profile",
   "temple-timings",
   "administration",
-  "services",
-  "festivals",
   "gallery",
   "contact-us",
   "donations",
@@ -91,9 +101,7 @@ function getCustomerCartExpiryKey(customerId: number) {
 
 function getCartCount(): number {
   try {
-    const customerId = Number(
-      localStorage.getItem(CUSTOMER_ID_KEY),
-    );
+    const customerId = Number(localStorage.getItem(CUSTOMER_ID_KEY));
 
     if (!Number.isFinite(customerId) || customerId <= 0) {
       return 0;
@@ -127,14 +135,15 @@ export default function App() {
     getInitialRouteFromHash,
   );
 
-  const [selectedPoojaForBooking, setSelectedPoojaForBooking] =
-    useState<string | null>(null);
+  const [selectedPoojaForBooking, setSelectedPoojaForBooking] = useState<
+    string | null
+  >(null);
 
-  const [bookingBanner, setBookingBanner] = useState<string | null>(
-    null,
-  );
+  const [bookingBanner, setBookingBanner] = useState<string | null>(null);
 
   const [cartCount, setCartCount] = useState<number>(getCartCount);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [toast, setToast] = useState<ToastState>(null);
 
   // Existing local booking and donation storage handlers.
 
@@ -151,6 +160,88 @@ export default function App() {
   const refreshCartCount = useCallback(() => {
     setCartCount(getCartCount());
   }, []);
+
+  // A guest Add to Cart request opens the custom customer login modal.
+  const handleAuthRequired = useCallback(() => {
+    setAuthModalOpen(true);
+  }, []);
+
+  const handleToastEvent = useCallback((event: Event) => {
+    const detail = (event as CustomEvent<{ type?: string; message?: string }>).detail;
+    if (!detail?.message) return;
+    const type = detail.type === "error" ? "error" : detail.type === "success" ? "success" : "info";
+    setToast({ type, message: detail.message });
+  }, []);
+
+  const navigateAfterLoginToCart = useCallback(() => {
+    setCurrentPage("booking-cart");
+    if (window.location.hash !== "#booking-cart") {
+      window.history.pushState(null, "", "#booking-cart");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    refreshCartCount();
+  }, [refreshCartCount]);
+
+  // Called after the custom login succeeds. Transfer the guest's pending
+  // selection into the authenticated customer's own cart before navigating.
+  const handleModalAuthenticated = useCallback(() => {
+    const customerId = Number(localStorage.getItem(CUSTOMER_ID_KEY));
+    if (!Number.isFinite(customerId) || customerId <= 0) {
+      setToast({ type: "error", message: "Login succeeded, but the customer session could not be identified. Please try again." });
+      return;
+    }
+
+    try {
+      const pendingRaw = sessionStorage.getItem("sak_pending_cart_item");
+      if (pendingRaw) {
+        const pending = JSON.parse(pendingRaw) as PendingCartItem;
+        const required = pending &&
+          typeof pending.cartId === "string" &&
+          typeof pending.offeringDocumentId === "string" &&
+          typeof pending.nakshatraDocumentId === "string" &&
+          /^\d{4}-\d{2}-\d{2}$/.test(pending.bookingDate) &&
+          Number.isFinite(Number(pending.unitPrice));
+
+        if (!required) throw new Error("Your pending pooja selection is invalid. Please select it again.");
+
+        const key = getCustomerCartKey(customerId);
+        const expiryKey = getCustomerCartExpiryKey(customerId);
+        const expiry = Number(localStorage.getItem(expiryKey));
+        let existing: PendingCartItem[] = [];
+
+        if (expiry && Date.now() <= expiry) {
+          const parsed = JSON.parse(localStorage.getItem(key) || "[]");
+          if (Array.isArray(parsed)) existing = parsed;
+        }
+
+        const duplicate = existing.some((item) =>
+          item.offeringDocumentId === pending.offeringDocumentId &&
+          item.bookingDate === pending.bookingDate &&
+          item.nakshatraDocumentId === pending.nakshatraDocumentId
+        );
+
+        if (!duplicate) {
+          localStorage.setItem(key, JSON.stringify([...existing, pending]));
+          localStorage.setItem(expiryKey, String(Date.now() + CART_TTL));
+          window.dispatchEvent(new Event("booking-cart-updated"));
+          setToast({ type: "success", message: `${pending.offeringName} added to your cart.` });
+        } else {
+          setToast({ type: "info", message: "This pooja is already in your cart." });
+        }
+
+        sessionStorage.removeItem("sak_pending_cart_item");
+        sessionStorage.removeItem("sak_auth_return_to");
+        setAuthModalOpen(false);
+        navigateAfterLoginToCart();
+      } else {
+        setAuthModalOpen(false);
+        refreshCartCount();
+      }
+    } catch (error) {
+      setToast({ type: "error", message: error instanceof Error ? error.message : "Unable to restore your selected pooja." });
+    }
+  }, [navigateAfterLoginToCart, refreshCartCount]);
 
   // Listen for cart changes and navigation changes.
 
@@ -181,10 +272,9 @@ export default function App() {
 
     window.addEventListener("hashchange", handleHashChange);
 
-    window.addEventListener(
-      "booking-cart-updated",
-      handleCartUpdate,
-    );
+    window.addEventListener("booking-cart-updated", handleCartUpdate);
+    window.addEventListener("sak:auth-required", handleAuthRequired);
+    window.addEventListener("sak:toast", handleToastEvent);
 
     window.addEventListener("storage", handleStorageChange);
 
@@ -193,14 +283,20 @@ export default function App() {
     return () => {
       window.removeEventListener("hashchange", handleHashChange);
 
-      window.removeEventListener(
-        "booking-cart-updated",
-        handleCartUpdate,
-      );
+      window.removeEventListener("booking-cart-updated", handleCartUpdate);
+      window.removeEventListener("sak:auth-required", handleAuthRequired);
+      window.removeEventListener("sak:toast", handleToastEvent);
 
       window.removeEventListener("storage", handleStorageChange);
     };
-  }, [refreshCartCount]);
+  }, [refreshCartCount, handleAuthRequired, handleToastEvent]);
+
+  // Keep toast notifications visible for two seconds.
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   // Booking notification.
 
@@ -248,9 +344,7 @@ export default function App() {
   const handleBookPooja = useCallback((poojaName: string) => {
     setSelectedPoojaForBooking(poojaName);
 
-    setBookingBanner(
-      `Pre-selected "${poojaName}" for your online booking.`,
-    );
+    setBookingBanner(`Pre-selected "${poojaName}" for your online booking.`);
 
     setCurrentPage("online-booking");
 
@@ -334,13 +428,7 @@ export default function App() {
       case "administration":
         return <AdministrationPage onNavigate={navigateTo} />;
 
-      case "services":
-        return (
-          <PoojaServicesPage
-            onNavigate={navigateTo}
-            onBookPooja={handleBookPooja}
-          />
-        );
+         
 
       case "online-booking":
         return (
@@ -358,9 +446,6 @@ export default function App() {
 
       case "temple-timings":
         return <TempleTimingsPage />;
-
-      case "festivals":
-        return <FestivalsEventsPage onNavigate={navigateTo} />;
 
       case "gallery":
         return <GalleryPage />;
@@ -408,16 +493,37 @@ export default function App() {
             onClick={() => setBookingBanner(null)}
             className="ml-auto"
           >
-            <span className="material-symbols-outlined text-[16px]">
-              close
-            </span>
+            <span className="material-symbols-outlined text-[16px]">close</span>
           </button>
         </div>
       )}
 
-      <main className="w-full flex-1 bg-surface">
-        {renderCurrentPage()}
-      </main>
+      <main className="w-full flex-1 bg-surface">{renderCurrentPage()}</main>
+
+      {authModalOpen && (
+        <MyProfilePage
+          modal
+          onClose={() => setAuthModalOpen(false)}
+          onAuthenticated={handleModalAuthenticated}
+        />
+      )}
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed right-4 top-24 z-[100] flex max-w-[calc(100vw-2rem)] items-start gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-2xl ${
+            toast.type === "error"
+              ? "border-red-200 bg-red-50 text-red-800"
+              : toast.type === "success"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                : "border-amber-200 bg-amber-50 text-amber-900"
+          }`}
+        >
+          <span className="flex-1">{toast.message}</span>
+          <button type="button" onClick={() => setToast(null)} aria-label="Dismiss notification" className="font-bold">×</button>
+        </div>
+      )}
 
       <Footer onNavigate={navigateTo} />
     </div>
