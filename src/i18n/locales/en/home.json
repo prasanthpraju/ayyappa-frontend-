@@ -1,0 +1,141 @@
+{
+  "hero": {
+    "since": "Since 1973",
+    "title": "Sri Ayyappa Kshetram",
+    "address": "C.P.W.D Quarters, K.K. Nagar, Chennai – 78",
+    "quote": "“A Sanctuary of Faith, Tradition and Divine Blessings.”",
+    "exploreBtn": "Explore Our Temple"
+  },
+  "quickActions": {
+    "donateTitle": "Donate Now",
+    "donateDesc": "Contribute to Annadanam & Nithya Pooja",
+    "bookTitle": "Book a Pooja",
+    "bookDesc": "Homams, Abhishekam & Vazhipadu",
+    "timingsTitle": "Temple Timings",
+    "timingsHours": "4:30 AM – 11:00 AM • 5:00 PM – 9:00 PM"
+  },
+  "about": {
+    "kicker": "01. Sacred Heritage",
+    "title": "About Our Temple",
+    "para1": "Established in 1973 in the serene precincts of C.P.W.D Quarters, K.K. Nagar, Chennai, Sri Ayyappa Kshetram stands as a revered beacon of traditional Kerala Tantric worship and community devotion.",
+    "para2": "What began as a humble Bhajana Madam by devoted Ayyappa bhaktas has blossomed over five decades into a full-fledged Kerala-style Kshetram. Every ritual, from the dawn Nirmalya Darshanam to the evening Deeparadhana, is performed with unwavering adherence to Agama and Tantric traditions, offering spiritual solace to generations of devotees across Chennai.",
+    "stat1Value": "1973",
+    "stat1Label": "Year Established",
+    "stat2Value": "50+ Years",
+    "stat2Label": "Of Sacred Seva",
+    "stat3Value": "Kerala",
+    "stat3Label": "Tantric Tradition"
+  },
+  "timeline": {
+    "kicker": "02. Five Decades of Grace",
+    "title": "Temple History Timeline",
+    "readMoreBtn": "Read Full Temple Chronicle"
+  },
+  "poojas": {
+    "kicker": "03. Sacred Offerings",
+    "title": "Poojas and Sevas",
+    "subtitle": "Book traditional Homams, Abhishekams, and Vazhipadu offerings performed in accordance with Kerala Tantric rites."
+  },
+  "architecture": {
+    "kicker": "04. Sacred Architecture",
+    "title": "Devaprasannam & Kshetra Nirmanam",
+    "descBefore": "Guided by traditional Devaprasannam, the temple complex was meticulously planned and constructed in authentic Kerala Vastu and Tantric proportions under the architectural expertise of",
+    "descMid": "and temple constructor",
+    "archExpert": "Sri. Unnikrishnan Namboothiri",
+    "constructor": "Sri. Shajikumar"
+  },
+  "consecrations": {
+    "kicker": "05. Historic Consecrations",
+    "title": "Maha Kumbabhishegam & Nalambala Samarpanam",
+    "subtitle": "Two monumental milestones stand etched in the golden history of Sri Ayyappa Kshetram, uniting thousands of devotees in Vedic chanting and sacred offerings.",
+    "card1Date": "10 July 2016",
+    "card1Title": "Maha Kumbabhishegam",
+    "card1Desc": "Grand consecration ceremony with sacred Kalasa Abhishekam and Vedic homams.",
+    "card2Date": "9 November 2019",
+    "card2Title": "Nalambala Samarpanam",
+    "card2Desc": "Dedication of the traditional Kerala Nalambalam enclosure to Lord Ayyappan."
+  },
+  "kodimaram": {
+    "date": "22 June 2026",
+    "title": "Kodimaram Prathishta",
+    "para1": "The sacred installation of the traditional temple flagstaff (Kodimaram) on 22 June 2026 marks a crowning architectural and spiritual milestone for Sri Ayyappa Kshetram.",
+    "para2": "Crafted according to classical Kerala Silpa Shastra with intricate brass and copper coverings, this sacred endeavor is made possible through the dedicated contributions of traditional artisans, sthapathis, and devoted well-wishers."
+  },
+  "uthsavam": {
+    "kicker": "07. Annual Seven-Day Festival",
+    "title": "Thiru Uthsavam",
+    "descBefore": "Sri Ayyappa Kshetram is proudly",
+    "descHighlight": "one among five Ayyappan temples in Chennai",
+    "descAfter": "celebrating the traditional seven-day Thiru Uthsavam with full Kerala Tantric grandeur."
+  },
+  "activities": {
+    "kicker": "08. Community & Seva",
+    "title": "Devotional Activities",
+    "bhajanaiTitle": "Bhajanai",
+    "bhajanaiDesc": "Soulful congregation singing of Ayyappa bhajans and traditional keerthanams.",
+    "japamTitle": "Sahasranama Japam",
+    "japamDesc": "Collective chanting of sacred Sahasranamam for universal peace and harmony.",
+    "classesTitle": "Children's Devotional Classes",
+    "classesDesc": "Imparting slokas, bhajans, and cultural values to young devotees.",
+    "welfareTitle": "Social Welfare Activities",
+    "welfareDesc": "Charitable outreach, Annadanam, and community support initiatives."
+  },
+  "timingsSummary": {
+    "kicker": "09. Darshan & Pooja Schedule",
+    "title": "Temple Timings",
+    "morningTitle": "Morning Darshan",
+    "morningRange": "4:30 AM – 11:00 AM",
+    "morningList": [
+      "Palli Unarthal: 4:00 AM",
+      "Ganapathy Homam: 5:15 AM",
+      "Abhishekam: 5:30 AM",
+      "Usha Pooja: 7:00 AM",
+      "Ucha Pooja: 10:30 AM"
+    ],
+    "eveningTitle": "Evening Darshan",
+    "eveningRange": "5:00 PM – 9:00 PM",
+    "eveningList": [
+      "Deeparadhana: 6:30 PM",
+      "Athazha Pooja: 8:30 PM"
+    ],
+    "note": "Darshan and daily pooja schedules may vary on special festival days, Mandala-Makaravilakku season, and Uthsavam."
+  },
+  "gallery": {
+    "kicker": "10. Sacred Moments",
+    "title": "Temple Gallery",
+    "filters": {
+      "all": "All",
+      "architecture": "Temple Architecture",
+      "ayyappan": "Lord Ayyappan",
+      "kodimaram": "Kodimaram",
+      "poojas": "Poojas",
+      "mandala": "Mandala Pooja",
+      "uthsavam": "Thiru Uthsavam",
+      "annadhanam": "Annadhanam"
+    }
+  },
+  "donation": {
+    "kicker": "11. Sacred Offerings",
+    "title": "Temple Donations & Seva",
+    "subtitle": "Support Nithya Pooja, Annadhanam, and temple development initiatives.",
+    "purposeLabel": "Donation Purpose",
+    "purposes": {
+      "annadhanam": "Annadhanam Fund",
+      "nithyaPooja": "Nithya Pooja Seva",
+      "kodimaram": "Kodimaram Prathishta",
+      "maintenance": "General Temple Maintenance"
+    },
+    "nameLabel": "Devotee Name",
+    "namePlaceholder": "Enter full name",
+    "phoneLabel": "Phone Number",
+    "phonePlaceholder": "+91",
+    "amountLabel": "Donation Amount (INR)",
+    "amountPlaceholder": "Enter amount",
+    "confirmation": "Swamiye Saranam Ayyappa! Thank you, {{name}}. Reference {{ref}} for ₹{{amount}} ({{purpose}}) is recorded. Please contact the temple office at +91 44 2366 0000 to complete your offering."
+  },
+  "administration": {
+    "kicker": "12. Governance & Tradition",
+    "title": "Temple Administration",
+    "desc": "Sri Ayyappa Kshetram is managed by a dedicated temple trust and committee committed to preserving authentic Kerala Tantric worship, transparent seva administration, and community welfare since 1973."
+  }
+}

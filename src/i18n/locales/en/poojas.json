@@ -1,0 +1,223 @@
+{
+  "hero": {
+    "badge": "Vazhipadu & Seva Directory",
+    "title": "Sacred Offerings",
+    "subtitle": "Poojas and Sevas performed in strict accordance with Kerala Tantric traditions at Sri Ayyappa Kshetram. Offer your prayers for peace, prosperity, and divine grace.",
+    "stat1": "16 Traditional Sevas",
+    "stat2": "Daily & Special Timings"
+  },
+  "filters": {
+    "aria": "Pooja Categories",
+    "all": "All Poojas (16)",
+    "homams": "Homams",
+    "abhishekams": "Abhishekams",
+    "sevas": "Daily & Special Sevas"
+  },
+  "showing": "Showing {{count}} sacred offerings",
+  "vazhipaduLabel": "Vazhipadu",
+  "contactTemplePrice": "Contact Temple",
+  "contactTempleOfficePrice": "Contact Temple Office",
+  "callout": {
+    "kicker": "Vazhipadu & Sankalpam",
+    "title": "Plan Your Special Vazhipadu Arrangements",
+    "desc": "Book your poojas online in advance or contact the Sri Ayyappa Kshetram office for customized family sankalpams, festival sponsorships, and Annadanam offerings."
+  },
+  "items": {
+    "ganapathy-homam": {
+      "name": "Ganapathy Homam",
+      "categoryLabel": "Homam",
+      "bookingCategory": "Morning Homam",
+      "priceLabel": "₹100",
+      "description": "Sacred dawn fire ritual invoking Lord Ganesha to remove obstacles and bless new beginnings."
+    },
+    "maha-ganapathy-homam": {
+      "name": "Maha Ganapathy Homam",
+      "categoryLabel": "Homam",
+      "bookingCategory": "Special Homam",
+      "priceLabel": "₹500",
+      "description": "Elaborate Vedic fire offering with Ashtadravya samagri for family welfare, harmony, and success."
+    },
+    "karuka-homam": {
+      "name": "Karuka Homam",
+      "categoryLabel": "Homam",
+      "bookingCategory": "Morning Homam",
+      "priceLabel": "₹100",
+      "description": "Sacred Durva grass fire offering dedicated to Lord Ganesha for good health, vitality, and longevity."
+    },
+    "ayush-homam": {
+      "name": "Ayush Homam",
+      "categoryLabel": "Homam",
+      "bookingCategory": "Longevity Homam",
+      "priceLabel": "₹500",
+      "description": "Vedic longevity ritual performed on birthdays and auspicious nakshatras for well-being and protection."
+    },
+    "paal-abhishekam": {
+      "name": "Paal Abhishekam",
+      "categoryLabel": "Abhishekam",
+      "bookingCategory": "Sacred Abhishekam",
+      "priceLabel": "₹150",
+      "description": "Sacred milk ablution offered to Lord Ayyappa symbolizing purity, peace of mind, and divine grace."
+    },
+    "ashta-abhishekam": {
+      "name": "Ashta Abhishekam",
+      "categoryLabel": "Abhishekam",
+      "bookingCategory": "Eightfold Abhishekam",
+      "priceLabel": "₹2000",
+      "description": "Eightfold sacred ablution with milk, honey, sandalwood, panchamrutham, and holy waters."
+    },
+    "thrikala-pooja": {
+      "name": "Thrikala Pooja",
+      "categoryLabel": "Daily Seva",
+      "bookingCategory": "Daily Seva",
+      "priceLabel": "₹500",
+      "description": "Complete three-session daily worship (Usha, Uchikala, and Athazha Pooja) offered on your behalf."
+    },
+    "neeranjanam": {
+      "name": "Neeranjanam",
+      "categoryLabel": "Special Seva",
+      "bookingCategory": "Sesame Lamp",
+      "priceLabel": "₹50",
+      "description": "Lighting sesame oil lamp in coconut halves, especially auspicious on Saturdays for Shani dosha relief."
+    },
+    "pushpanjali": {
+      "name": "Pushpanjali",
+      "categoryLabel": "Daily Seva",
+      "bookingCategory": "Floral Offering",
+      "priceLabel": "₹20",
+      "description": "Devotional offering of fresh flowers with sacred archana chanting in the devotee's name and nakshatra."
+    },
+    "neyyvilakku": {
+      "name": "Neyyvilakku",
+      "categoryLabel": "Daily Seva",
+      "bookingCategory": "Ghee Lamp Seva",
+      "priceLabel": "₹50",
+      "description": "Offering pure cow ghee lamp before the sanctum sanctorum to dispel darkness and invite wisdom."
+    },
+    "bhagavathi-seva": {
+      "name": "Bhagavathi Seva",
+      "categoryLabel": "Special Seva",
+      "bookingCategory": "Evening Seva",
+      "priceLabel": "₹750",
+      "description": "Traditional evening Devi worship performed around a decorated nilavilakku for family peace and protection."
+    },
+    "udayasthamana-pooja": {
+      "name": "Udayasthamana Pooja",
+      "categoryLabel": "Special Seva",
+      "bookingCategory": "Dawn-to-Dusk Seva",
+      "priceLabel": "Contact Temple",
+      "description": "Grand full-day worship from sunrise to sunset encompassing all daily poojas, abhishekams, and deeparadhana."
+    },
+    "pushpabhishekam": {
+      "name": "Pushpabhishekam",
+      "categoryLabel": "Abhishekam",
+      "bookingCategory": "Floral Abhishekam",
+      "priceLabel": "₹5000",
+      "description": "Sacred showering of fragrant fresh flowers over the deity accompanied by Vedic mantras."
+    },
+    "pattu-charthal": {
+      "name": "Pattu Charthal",
+      "categoryLabel": "Special Seva",
+      "bookingCategory": "Silk Vastram",
+      "priceLabel": "₹750",
+      "description": "Ceremonial offering of sacred silk vasthram to adorn Lord Ayyappa as a mark of deep devotion."
+    },
+    "kalabam-charthal": {
+      "name": "Kalabam Charthal",
+      "categoryLabel": "Special Seva",
+      "bookingCategory": "Sandalwood Paste",
+      "priceLabel": "₹500",
+      "description": "Cooling sandalwood paste alankaram applied to the deity, bringing serenity and divine blessings."
+    },
+    "silver-angi-charthal": {
+      "name": "Silver Angi Charthal",
+      "categoryLabel": "Special Seva",
+      "bookingCategory": "Silver Kavacham",
+      "priceLabel": "₹500",
+      "description": "Adorning the deity with the sacred silver armour (Velli Angi) during evening deeparadhana."
+    },
+    "neyyabhishekam": {
+      "name": "Neyyabhishekam",
+      "categoryLabel": "Abhishekam",
+      "bookingCategory": "Sacred Abhishekam",
+      "priceLabel": "Contact Temple",
+      "description": "Sacred pouring of pure cow ghee over Lord Ayyappa."
+    },
+    "ashtothara-archana": {
+      "name": "Ashtothara Archana",
+      "categoryLabel": "Daily Archana",
+      "bookingCategory": "Daily Archana",
+      "priceLabel": "Contact Temple",
+      "description": "Chanting 108 sacred names of Lord Ayyappa with floral offering."
+    },
+    "sahasranama-archana": {
+      "name": "Sahasranama Archana",
+      "categoryLabel": "Special Archana",
+      "bookingCategory": "Special Archana",
+      "priceLabel": "Contact Temple",
+      "description": "Chanting 1008 sacred names of Lord Ayyappa."
+    },
+    "bhagavathy-seva": {
+      "name": "Bhagavathy Seva",
+      "categoryLabel": "Evening Seva",
+      "bookingCategory": "Evening Seva",
+      "priceLabel": "₹750",
+      "description": "Traditional evening Devi worship performed around a decorated nilavilakku."
+    },
+    "mrityunjaya-homam": {
+      "name": "Mrityunjaya Homam",
+      "categoryLabel": "Health & Longevity",
+      "bookingCategory": "Health & Longevity",
+      "priceLabel": "Contact Temple",
+      "description": "Sacred Vedic fire offering for health, protection, and longevity."
+    },
+    "sudarshana-homam": {
+      "name": "Sudarshana Homam",
+      "categoryLabel": "Protection Homam",
+      "bookingCategory": "Protection Homam",
+      "priceLabel": "Contact Temple",
+      "description": "Sacred fire ritual invoking divine protection and well-being."
+    },
+    "navagraha-pooja": {
+      "name": "Navagraha Pooja",
+      "categoryLabel": "Planetary Peace",
+      "bookingCategory": "Planetary Peace",
+      "priceLabel": "Contact Temple",
+      "description": "Worship of the nine celestial deities for planetary harmony."
+    },
+    "padi-pooja": {
+      "name": "Padi Pooja",
+      "categoryLabel": "18 Sacred Steps",
+      "bookingCategory": "18 Sacred Steps",
+      "priceLabel": "Contact Temple",
+      "description": "Traditional worship offered to the 18 sacred steps."
+    },
+    "vilakku-pooja": {
+      "name": "Vilakku Pooja",
+      "categoryLabel": "Lamp Worship",
+      "bookingCategory": "Lamp Worship",
+      "priceLabel": "Contact Temple",
+      "description": "Sacred lamp worship invoking divine grace and peace."
+    },
+    "annadanam-seva": {
+      "name": "Annadanam Seva",
+      "categoryLabel": "Sacred Meal Offering",
+      "bookingCategory": "Sacred Meal Offering",
+      "priceLabel": "Contact Temple",
+      "description": "Sponsoring sacred prasadam meals for visiting devotees."
+    },
+    "kalabhabhishekam": {
+      "name": "Kalabhabhishekam",
+      "categoryLabel": "Sandalwood Paste",
+      "bookingCategory": "Sandalwood Paste",
+      "priceLabel": "₹500",
+      "description": "Sacred sandalwood paste ablution and alankaram."
+    },
+    "karthika-deepam-seva": {
+      "name": "Karthika Deepam Seva",
+      "categoryLabel": "Festival Lamp",
+      "bookingCategory": "Festival Lamp",
+      "priceLabel": "Contact Temple",
+      "description": "Special lamp offering during Karthika Deepam festival."
+    }
+  }
+}

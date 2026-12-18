@@ -1,0 +1,83 @@
+{
+  "aria": {
+    "primaryNav": "Primary Navigation",
+    "openMenu": "Open Menu",
+    "closeMenu": "Close Menu",
+    "devoteePortal": "Devotee Seva Portal & Recent Offerings",
+    "selectLanguage": "Select Language"
+  },
+  "menu": {
+    "home": "Home",
+    "aboutUs": "About Us",
+    "onlineServices": "Online Services",
+    "templeInfo": "Temple Information",
+    "eventsFestivals": "Events & Festivals",
+    "news": "News",
+    "contactUs": "Contact Us"
+  },
+  "submenus": {
+    "templeIntro": {
+      "label": "Temple Introduction",
+      "desc": "Sacred origins & Kerala Tantric heritage"
+    },
+    "templeHistory": {
+      "label": "Temple History",
+      "desc": "Five decades of milestones (1973–2026)"
+    },
+    "devaprasannam": {
+      "label": "Devaprasannam",
+      "desc": "Divine guidance & eight sacred structures"
+    },
+    "administration": {
+      "label": "Administration",
+      "desc": "Temple trust, governance & stewardship"
+    },
+    "poojaServices": {
+      "label": "Pooja Services",
+      "desc": "16 traditional Homams, Abhishekams & Sevas"
+    },
+    "poojaBooking": {
+      "label": "Pooja Booking",
+      "desc": "Reserve sacred Vazhipadu online"
+    },
+    "donation": {
+      "label": "Donation",
+      "desc": "Support Annadhanam & Nithya Pooja"
+    },
+    "templeTimings": {
+      "label": "Temple Timings",
+      "desc": "Daily morning & evening darshan schedule"
+    },
+    "templeArchitecture": {
+      "label": "Temple Architecture",
+      "desc": "Traditional Kerala Vastu & Nalambalam"
+    },
+    "gallery": {
+      "label": "Gallery",
+      "desc": "Sacred moments & temple archive"
+    },
+    "templeEvents": {
+      "label": "Temple Events",
+      "desc": "Kodimaram consecration & devotional gatherings"
+    },
+    "thiruUthsavam": {
+      "label": "Thiru Uthsavam",
+      "desc": "Flagship seven-day Kerala Tantric festival"
+    },
+    "mandalaPooja": {
+      "label": "Mandala Pooja",
+      "desc": "41-day Mandala-Makaravilakku season"
+    },
+    "festivalGallery": {
+      "label": "Festival Gallery",
+      "desc": "Processions, Vilakku & Annadhanam photos"
+    }
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "ta": "தமிழ்",
+    "enShort": "EN",
+    "taShort": "தமிழ்"
+  }
+}

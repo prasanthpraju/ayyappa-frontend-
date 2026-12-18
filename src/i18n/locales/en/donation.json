@@ -1,0 +1,67 @@
+{
+  "hero": {
+    "kicker": "Sri Ayyappa Kshetram • K.K. Nagar",
+    "title": "Sacred Offerings & Seva",
+    "subtitle": "Every offering supports the daily worship, sacred Annadhanam, and preservation of our cherished Kerala-style shrine established in 1973.",
+    "trustLabel": "Temple Trust",
+    "trustValue": "100% Devotional Utilization"
+  },
+  "causes": {
+    "kicker": "01. Select Sacred Cause",
+    "title": "Donation Purposes",
+    "subtitle": "Choose a dedicated fund below to pre-select your offering, or customize your contribution in the form.",
+    "selectCta": "Select Cause",
+    "selectedCta": "Selected Cause",
+    "items": {
+      "annadhanam": {
+        "purpose": "Annadhanam Fund",
+        "badge": "Most Popular",
+        "description": "Support the sacred feeding of devotees and pilgrims with sanctified prasadam meals every day and during Mandala Pooja."
+      },
+      "nithyaPooja": {
+        "purpose": "Nithya Pooja Endowment",
+        "badge": "Daily Seva",
+        "description": "Contribute towards daily Usha Pooja, Uchikala Pooja, Athazha Pooja, oil lamps, flowers, and sacred abhishekam items."
+      },
+      "maintenance": {
+        "purpose": "Temple Maintenance & Development",
+        "badge": "Heritage",
+        "description": "Preserve the granite mandapam, traditional wooden roofing, sanctum upkeep, and devotee amenities at K.K. Nagar."
+      },
+      "kodimaram": {
+        "purpose": "Kodimaram & Festival Seva",
+        "badge": "Utsavam",
+        "description": "Support annual Panguni Uthram, Makara Vilakku, Vishu Kani, and temple flagstaff (Kodimaram) traditional ceremonies."
+      }
+    }
+  },
+  "form": {
+    "kicker": "02. Devotee Offering Form",
+    "title": "Make a Sacred Contribution",
+    "purposeLabel": "Donation Purpose",
+    "amountLabel": "Donation Amount (INR)",
+    "amountPlaceholder": "Enter custom amount",
+    "nameLabel": "Devotee Name",
+    "namePlaceholder": "Full Name",
+    "phoneLabel": "Phone Number",
+    "phonePlaceholder": "+91 98XXX XXXXX",
+    "emailLabel": "Email Address",
+    "optional": "(optional)",
+    "emailPlaceholder": "devotee@example.com",
+    "receiptNotice": "Official temple receipt and authorized payment instructions are provided upon clicking Continue or directly at the Sri Ayyappa Kshetram Temple Office.",
+    "errors": {
+      "missingNamePhone": "Please enter both Devotee Name and Phone Number.",
+      "minAmount": "Please enter an offering amount of ₹101 or more."
+    },
+    "confirmationTitle": "Sankalpam Details Recorded",
+    "confirmationSummary": "Thank you, {{name}}. Your offering of ₹{{amount}} towards \"{{purpose}}\" has been registered under Reference ID {{ref}}.",
+    "confirmationNote": "Please proceed with the authorized payment instructions provided by the Temple Office, or present your reference at the K.K. Nagar Temple Counter to receive your official stamped receipt."
+  },
+  "office": {
+    "title": "Temple Office & Receipt Desk",
+    "desc": "Devotees preferring in-person offerings or endowment registrations may visit the Temple Administrative Office during darshan hours.",
+    "hours": "Morning: 6:00 AM – 11:00 AM • Evening: 5:00 PM – 8:30 PM",
+    "address": "C.P.W.D Quarters, K.K. Nagar, Chennai – 600078",
+    "quote": "“Annadhanam is the highest form of charity. May Lord Ayyappa bless you and your family with peace, health, and prosperity.”"
+  }
+}

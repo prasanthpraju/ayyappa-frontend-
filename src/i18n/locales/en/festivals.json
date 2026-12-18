@@ -1,0 +1,127 @@
+{
+  "hero": {
+    "kicker": "Festivals & Events",
+    "title": "Annual Sacred Celebrations",
+    "subtitle": "Experience the timeless rhythm of Kerala Tantric rituals, sacred processions, and community Annadhanam at Sri Ayyappa Kshetram, K.K. Nagar.",
+    "distinctionLabel": "Heritage Distinction",
+    "distinctionValue": "1 of 5 Chennai Temples"
+  },
+  "uthsavam": {
+    "kicker": "01. Flagship Seven-Day Festival",
+    "title": "Thiru Uthsavam",
+    "para1Before": "Sri Ayyappa Kshetram is proudly",
+    "para1Highlight": "one among five Ayyappan temples in Chennai",
+    "para1After": "celebrating the traditional seven-day Thiru Uthsavam with full Kerala Tantric grandeur.",
+    "para2": "From the auspicious hoisting of the sacred flag to the ceremonial Aarattu bath, every ritual is performed with strict Vedic precision by traditional Tantris, accompanied by Panchavadyam, Chenda Melam, and daily Annadhanam for thousands of devotees.",
+    "cardKicker": "7-Day Tantric Observance",
+    "cardTitle": "Full Kerala Tantric Grandeur",
+    "pillarsKicker": "Eight Sacred Pillars",
+    "pillarsTitle": "Rituals & Offerings of Thiru Uthsavam",
+    "clickHint": "Click to inspect",
+    "defaultDetail": "Select any of the 8 sacred elements above to view its traditional Kerala Tantric significance.",
+    "elements": {
+      "01": {
+        "title": "Udayasthamana Pooja",
+        "shortDesc": "Dawn-to-dusk continuous worship.",
+        "sub": "Dawn-to-dusk sacred worship",
+        "detail": "Dawn-to-dusk continuous worship featuring Ashtabhishekam, Kalabhabhishekam, and Sahasranama Archana."
+      },
+      "02": {
+        "title": "Thirukodiyetram",
+        "shortDesc": "Ceremonial flag hoisting inaugurating Uthsavam.",
+        "sub": "Sacred flag hoisting ceremony",
+        "detail": "Auspicious ceremonial flag hoisting on the Kodimaram marking the formal commencement of the seven-day festival."
+      },
+      "03": {
+        "title": "Uthsavabali",
+        "shortDesc": "Sacred offerings to temple guardian deities.",
+        "sub": "Tantric offerings to guardian deities",
+        "detail": "Elaborate Tantric bali offerings to the Ashtadikpalakas and temple guardian deities amidst traditional percussion."
+      },
+      "04": {
+        "title": "Pallivettai",
+        "shortDesc": "Ceremonial royal hunt procession.",
+        "sub": "Symbolic royal hunting procession",
+        "detail": "The symbolic royal hunting procession of Lord Ayyappa on the sixth evening, accompanied by torches and melam."
+      },
+      "05": {
+        "title": "Pallikuruppu",
+        "shortDesc": "Sacred awakening with traditional instruments.",
+        "sub": "Sacred divine slumber ritual",
+        "detail": "Serene divine slumber ritual following Pallivettai, with gentle hymns and silent reverence inside the sanctum."
+      },
+      "06": {
+        "title": "Aarattu",
+        "shortDesc": "Concluding holy bath procession of the deity.",
+        "sub": "Concluding ceremonial holy bath",
+        "detail": "Ceremonial holy bath of the Utsava Moorthy on the concluding seventh day, followed by Kodiyirakkam."
+      },
+      "07": {
+        "title": "Daily Annadhanam",
+        "shortDesc": "Sacred community feast served to all devotees.",
+        "sub": "Sacred community feast for all",
+        "detail": "Sacred community feast served daily to all visiting devotees, embodying Lord Ayyappa's spirit of equality."
+      },
+      "08": {
+        "title": "Devotional Cultural Programmes",
+        "shortDesc": "Devotional music, classical dance & discourses.",
+        "sub": "Classical music & temple arts",
+        "detail": "Evening classical Carnatic concerts, Sopana Sangeetham, Harikatha, and traditional Kerala temple arts."
+      }
+    }
+  },
+  "kodimaram": {
+    "badge": "Historic Temple Milestone",
+    "title": "Kodimaram Prathishta",
+    "date": "22 June 2026",
+    "venue": "Sri Ayyappa Kshetram, K.K. Nagar",
+    "descAnniversary": "Following the historic consecration of the sacred flagstaff (Kodimaram) on 22 June 2026, devotees gather annually for the Kodimaram Prathishta Vardhanthi with grand Vedic homams and Kalashabhishekam.",
+    "descUpcoming": "Join us for the once-in-a-generation consecration of the newly crafted sacred flagstaff (Kodimaram), performed with grand Vedic homams, Kalashabhishekam, and Tantric Prathishta rites.",
+    "countdownAnniversary": "Countdown to Prathishta Anniversary (22 June 2027)",
+    "countdownUpcoming": "Countdown to Consecration",
+    "units": {
+      "days": "Days",
+      "hours": "Hours",
+      "mins": "Mins",
+      "secs": "Secs"
+    },
+    "sponsorBtn": "Sponsor Prathishta Seva",
+    "muhurthamLabel": "Auspicious Muhurtham",
+    "muhurthamTitle": "Consecration of the Sacred Flagstaff"
+  },
+  "calendar": {
+    "kicker": "03. Year-Round Observances",
+    "title": "Annual Devotional Calendar",
+    "subtitle": "Mark your calendar for the sacred seasons, Kerala harvest festivals, and monthly spiritual gatherings at the Kshetram.",
+    "items": {
+      "mandala": {
+        "period": "Nov – Jan",
+        "title": "Mandala Pooja & Makaravilakku",
+        "desc": "The 41-day Mandala Vratham season culminating in Mandala Pooja and Makaravilakku, featuring daily Neyyabhishekam, Irumudi Kettu ceremonies, and special evening Deeparadhana.",
+        "footerTag": "41-Day Sacred Season",
+        "cta": "Book Seva"
+      },
+      "vishu": {
+        "period": "Apr & Aug/Sep",
+        "title": "Vishu & Onam Celebrations",
+        "desc": "Traditional Kerala New Year Vishukkani darshan at dawn, Vishukkaineettam blessings, and vibrant Thiruvonam celebrations with floral Athapookalam and community Sadhya.",
+        "footerTag": "Kerala Heritage Festivals",
+        "cta": "View Timings"
+      },
+      "navaratri": {
+        "period": "Sep / Oct",
+        "title": "Navaratri & Vidyarambham",
+        "desc": "Nine nights of Devi worship, Bommai Kolu display, Ayudha Pooja, and auspicious Vijayadashami Vidyarambham initiation into letters for young children.",
+        "footerTag": "9 Nights of Shakti",
+        "cta": "Register Child"
+      },
+      "bhajanai": {
+        "period": "Monthly • Uthram",
+        "title": "Monthly Bhajanai & Sahasranama Japam",
+        "desc": "Congregational Ayyappa Bhajanai, Lalitha Sahasranama, and Vishnu Sahasranama parayanam held every month on auspicious star days and Saturdays.",
+        "footerTag": "Community Chanting",
+        "cta": "Join Group"
+      }
+    }
+  }
+}

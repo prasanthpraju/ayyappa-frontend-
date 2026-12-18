@@ -1,0 +1,162 @@
+{
+  "aboutPage": {
+    "heroKicker": "Est. 1973 • K.K. Nagar, Chennai",
+    "heroTitle": "About Sri Ayyappa Kshetram",
+    "heroSubtitle": "A sacred sanctuary of Kerala Tantric and Agamic heritage in the heart of Chennai, nurturing devotion, community seva, and timeless spiritual traditions for over five decades.",
+    "sec1Kicker": "01. Sacred Heritage",
+    "sec1Title": "From a Humble Bhajana Madam to a Traditional Kerala Kshetram",
+    "sec1Para1": "Founded in 1973 at C.P.W.D Quarters, K.K. Nagar, Chennai – 78, Sri Ayyappa Kshetram began its spiritual journey as a modest Bhajana Madam. Devotees gathered in unison to chant hymns, perform daily prayers, and uphold the sacred tenets of Dharma.",
+    "sec1Para2": "Through decades of unwavering devotion and community stewardship, the sanctum evolved into a full-fledged traditional Kerala-style Ayyappan temple. Every ritual, festival, and daily pooja is meticulously conducted in strict adherence to ancient Tantric and Agamic traditions, preserving the authentic spiritual atmosphere of Sabarimala right in Chennai.",
+    "stat1Value": "1973",
+    "stat1Label": "Founded as Bhajana Madam",
+    "stat2Value": "50+ Yrs",
+    "stat2Label": "Continuous Daily Pooja",
+    "stat3Value": "Agamic",
+    "stat3Label": "Kerala Tantric Tradition",
+    "sec2Kicker": "02. Devaprasannam & Kshetra Nirmanam",
+    "sec2Title": "Sacred Architecture Guided by Divine Will",
+    "sec2Desc": "Following the sacred Devaprasannam, the temple complex was consecrated and constructed with eight traditional Kerala architectural structures, honoring Vastu Shastra and Tantric geometry.",
+    "craftsKicker": "Master Craftsmanship & Guidance",
+    "craftsTitle": "Architects of the Sacred Edifice",
+    "archRole": "Architectural Expert",
+    "archName": "Sri. Unnikrishnan Namboothiri",
+    "constRole": "Temple Constructor",
+    "constName": "Sri. Shajikumar",
+    "sec3Kicker": "03. Devotional Values & Seva",
+    "sec3Title": "Living the Spirit of Community Seva",
+    "sec3Desc": "Beyond daily worship, the Kshetram serves as a vibrant spiritual hub fostering devotion, cultural education, and compassionate outreach.",
+    "viewTimelineBtn": "View Temple History Timeline",
+    "values": {
+      "v1Title": "Bhajanai",
+      "v1Desc": "Soulful devotional singing sessions honoring the temple's 1973 Bhajana Madam roots, uniting devotees in rhythmic praise.",
+      "v1Tag": "Weekly & Festival Evenings",
+      "v2Title": "Sahasranama Japam",
+      "v2Desc": "Collective chanting of the thousand sacred names of Lord Ayyappa, cultivating inner peace, focus, and spiritual harmony.",
+      "v2Tag": "Sacred Chanting",
+      "v3Title": "Children's Devotional Classes",
+      "v3Desc": "Nurturing young minds with slokas, moral stories, and traditional values to pass on our rich cultural heritage.",
+      "v3Tag": "Youth & Heritage",
+      "v4Title": "Social Welfare Activities",
+      "v4Desc": "Annadanam, medical aid, and community support initiatives embodying the Dharma of selfless service to humanity.",
+      "v4Tag": "Community Outreach"
+    }
+  },
+  "structures": {
+    "01": {
+      "name": "Ayyappan Srikovil",
+      "shortDesc": "Main Sanctum Sanctorum",
+      "longDesc": "The main sanctum sanctorum housing Lord Ayyappa in his serene yogic posture."
+    },
+    "02": {
+      "name": "Ganapathy Srikovil",
+      "shortDesc": "Sub-shrine of Vigneshwara",
+      "longDesc": "Dedicated shrine for Lord Maha Ganapathy, the remover of all obstacles."
+    },
+    "03": {
+      "name": "Bhagavathy Srikovil",
+      "shortDesc": "Sacred Devi Shrine",
+      "longDesc": "Sacred sanctum of Devi Bhagavathy, radiating maternal grace and protection."
+    },
+    "04": {
+      "name": "Namaskara Mandapam",
+      "shortDesc": "Pillared Prostration Hall",
+      "longDesc": "Traditional pillared hall facing the Srikovil for prostrations and Vedic chanting."
+    },
+    "05": {
+      "name": "Chutramabalam",
+      "shortDesc": "Inner Circumambulatory",
+      "longDesc": "The outer circumambulatory enclosure surrounding the inner sanctum complex."
+    },
+    "06": {
+      "name": "Vallyambalam",
+      "shortDesc": "Outer Temple Hall",
+      "longDesc": "The grand front entrance hall welcoming devotees into the sacred courtyard."
+    },
+    "07": {
+      "name": "Balikalpura",
+      "shortDesc": "Main Altar Pavilion",
+      "longDesc": "The consecrated altar hall housing the main Balikallu for daily offerings."
+    },
+    "08": {
+      "name": "Thadappalli",
+      "shortDesc": "Sacred Temple Kitchen",
+      "longDesc": "The sacred temple kitchen where Nivedyam and Annadanam are prepared with purity."
+    }
+  },
+  "historyPage": {
+    "heroTag": "Temple History",
+    "heroTitle": "Five Decades of Divine Grace",
+    "heroSubtitle": "From a humble neighborhood Bhajana Madam in 1973 to a consecrated Kerala-style Kshetram, trace the sacred journey of devotion, community seva, and traditional Silpa Shastra craftsmanship.",
+    "legacyLabel": "Sacred Legacy",
+    "legacyYears": "1973 – 2026",
+    "legacySub": "53 Years of Ayyappa Seva",
+    "chronicleKicker": "Chronicle of Faith",
+    "chronicleTitle": "Sacred Milestones",
+    "chronicleDesc": "Every stone, brass lamp, and sanctum proportion at Sri Ayyappa Kshetram reflects generations of unwavering devotion by the residents of C.P.W.D Quarters and K.K. Nagar.",
+    "renewalKicker": "Sacred Renewal & Architecture",
+    "renewalTitle": "Maha Kumbabhishegam & Nalambala Samarpanam",
+    "kumbhaDate": "10 July 2016",
+    "kumbhaTitle": "Maha Kumbabhishegam",
+    "kumbhaDesc": "On 10 July 2016, the Kshetram witnessed the auspicious Maha Kumbabhishegam. Preceded by days of Vedic homams, Kalasa Poojas, and Tantric rituals led by eminent Thanthris, the ceremony infused renewed spiritual energy into the sanctum sanctorum.",
+    "kumbhaBadge": "Vedic Samprokshanam Completed",
+    "nalambalamDate": "9 November 2019",
+    "nalambalamTitle": "Nalambala Samarpanam",
+    "nalambalamDesc": "Dedicated on 9 November 2019, the Nalambalam brought authentic Kerala temple architecture to K.K. Nagar. Designed with classic Nalukettu proportions, the pillared cloister provides devotees a serene, sheltered circumambulation path around Lord Ayyappa.",
+    "nalambalamBadge": "Traditional Kerala Nalukettu Proportions",
+    "kodimaramDate": "22 June 2026",
+    "kodimaramTag": "Historic Consecration",
+    "kodimaramTitle": "Kodimaram Prathishta",
+    "kodimaramPara1": "Marking a crowning chapter in the history of Sri Ayyappa Kshetram, the sacred Kodimaram (Dwajasthambam) Prathishta consecration on 22 June 2026 elevates the sanctum's traditional Kerala temple architecture.",
+    "kodimaramPara2": "Crafted in strict accordance with traditional Kerala Silpa Shastra by master sthapathis and hereditary artisans, the towering teakwood and brass-clad flagstaff stands as a spiritual axis connecting earth and heaven, heralding annual Utsavam festivities for generations to come.",
+    "craftLabel": "Craftsmanship",
+    "craftValue": "Kerala Silpa Shastra",
+    "artisanLabel": "Artisans",
+    "artisanValue": "Master Sthapathis",
+    "consecrationLabel": "Consecration",
+    "consecrationValue": "22 June 2026",
+    "dwajaTitle": "Dwajasthambam",
+    "dwajaSub": "Brass-clad sacred flagstaff"
+  },
+  "milestones": {
+    "1973": {
+      "year": "1973",
+      "shortYear": "1973",
+      "tag": "Foundation",
+      "title": "Establishment of Bhajana Madam",
+      "shortDesc": "Devotees in C.P.W.D Quarters, K.K. Nagar came together to establish a sacred Bhajana Madam for daily prayers and Mandala-Makaravilakku observances.",
+      "longDesc": "Devout residents of C.P.W.D Quarters, K.K. Nagar came together to establish a humble Bhajana Madam, gathering every evening for Ayyappa bhajans, lamp lighting, and communal prayers."
+    },
+    "1991": {
+      "year": "1991",
+      "shortYear": "1991",
+      "tag": "Consecration",
+      "title": "Panchaloka Vigraha Prathishta",
+      "shortDesc": "The sacred Panchaloka idol of Lord Ayyappan was consecrated with Vedic and Tantric rites, marking a pivotal milestone in the temple's spiritual journey.",
+      "longDesc": "A momentous spiritual milestone as the sacred Panchaloka Vigraha of Lord Ayyappa was consecrated with Vedic rituals, transforming the Bhajana Madam into a permanent sanctum of worship."
+    },
+    "2016": {
+      "year": "10 July 2016",
+      "shortYear": "2016",
+      "tag": "Maha Samprokshanam",
+      "title": "Maha Kumbabhishegam",
+      "shortDesc": "Celebrated on 10 July 2016 with grand Vedic rituals, renewing the spiritual vitality of the sanctum and surrounding shrines.",
+      "longDesc": "Following extensive architectural renovation and sanctum expansion, the grand Maha Kumbabhishegam was performed amidst thousands of devotees, renewing the spiritual vitality of the Kshetram."
+    },
+    "2019": {
+      "year": "9 November 2019",
+      "shortYear": "2019",
+      "tag": "Architectural Dedication",
+      "title": "Nalambala Samarpanam",
+      "shortDesc": "Dedicated on 9 November 2019, completing the traditional Kerala Nalambalam architectural enclosure around the main sanctum.",
+      "longDesc": "The traditional Kerala-style Nalambalam—the sacred cloistered courtyard surrounding the Garbhagriha—was dedicated to Lord Ayyappa, completing the authentic temple enclosure."
+    },
+    "2026": {
+      "year": "22 June 2026",
+      "shortYear": "2026",
+      "tag": "Consecration Milestone",
+      "title": "Kodimaram Prathishta",
+      "shortDesc": "The sacred temple flagstaff (Kodimaram) installation on 22 June 2026, crowning the temple's traditional Kerala architecture.",
+      "longDesc": "The sacred consecration of the brass-clad Kodimaram (Dwajasthambam), crafted by master Kerala Silpa Shastra artisans and sthapathis, crowning five decades of temple heritage."
+    }
+  }
+}

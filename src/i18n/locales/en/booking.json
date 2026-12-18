@@ -1,0 +1,128 @@
+{
+  "hero": {
+    "kicker": "Sri Ayyappa Kshetram • Sacred Seva & Vazhipadu",
+    "title": "Online Pooja Booking",
+    "subtitle": "Reserve Sacred Homams & Vazhipadu",
+    "timingsLabel": "Sanctum Timings",
+    "timingsValue": "5:30 AM – 10:30 AM • 5:00 PM – 8:30 PM"
+  },
+  "bannerPreselected": "Pre-selected \"{{pooja}}\" for your online booking.",
+  "stepPrefix": "Step",
+  "steps": {
+    "1": "Select Pooja",
+    "2": "Preferred Date",
+    "3": "Devotee Details",
+    "4": "Gotra & Star",
+    "5": "Review Booking",
+    "6": "Confirmation"
+  },
+  "errors": {
+    "missingContactBeforeReview": "Please provide your Full Name and Phone Number before reviewing or confirming.",
+    "missingContactOnConfirm": "Please enter Devotee Name and Phone Number."
+  },
+  "step1": {
+    "kicker": "Step 01 / 06",
+    "title": "Select Sacred Pooja or Vazhipadu",
+    "badge": "16 Authentic Sevas Available",
+    "nextBtn": "Continue to Date"
+  },
+  "step2": {
+    "kicker": "Step 02 / 06",
+    "title": "Select Preferred Date & Darshan Slot",
+    "dateLabel": "Preferred Pooja Date",
+    "dateHelper": "Dates are subject to temple panchangam availability.",
+    "slotLabel": "Preferred Time Slot",
+    "morningTitle": "Morning Darshan",
+    "morningHours": "5:30 AM – 10:30 AM",
+    "morningSlotValue": "Morning (5:30 AM – 10:30 AM)",
+    "eveningTitle": "Evening Darshan",
+    "eveningHours": "5:00 PM – 8:30 PM",
+    "eveningSlotValue": "Evening (5:00 PM – 8:30 PM)",
+    "nextBtn": "Devotee Details"
+  },
+  "step3": {
+    "kicker": "Step 03 / 06",
+    "title": "Devotee Contact Information",
+    "nameLabel": "Full Name *",
+    "namePlaceholder": "e.g., Ramesh Krishnan",
+    "phoneLabel": "Phone Number *",
+    "phonePlaceholder": "+91 98400 00000",
+    "emailLabel": "Email Address",
+    "emailPlaceholder": "devotee@example.com",
+    "cityLabel": "City / Locality",
+    "cityPlaceholder": "K.K. Nagar, Chennai",
+    "nextBtn": "Gotra & Nakshatra"
+  },
+  "step4": {
+    "kicker": "Step 04 / 06 • Optional",
+    "title": "Sankalpam Details (Gotra & Nakshatra)",
+    "desc": "Provide your Gotra and Birth Star (Nakshatra) for the priest's Sankalpam during the pooja.",
+    "gotraLabel": "Gotra (Optional)",
+    "gotraPlaceholder": "e.g., Bharadwaja, Kashyapa, Vasishta",
+    "nakshatraLabel": "Nakshatra / Birth Star (Optional)",
+    "nakshatraPlaceholder": "Select Nakshatra (Optional)",
+    "notSpecified": "Not Specified",
+    "nextBtn": "Review Booking"
+  },
+  "step5": {
+    "kicker": "Step 05 / 06",
+    "title": "Review Your Pooja Booking",
+    "selectedSeva": "Selected Seva",
+    "preferredDate": "Preferred Date",
+    "toBeConfirmed": "To be confirmed",
+    "darshanSlot": "Darshan Slot",
+    "devoteeName": "Devotee Name",
+    "devoteeFallback": "Devotee",
+    "contactPhone": "Contact Phone",
+    "notProvided": "Not provided",
+    "gotraNakshatra": "Gotra & Nakshatra",
+    "offeringAmount": "Offering Amount",
+    "confirmBtn": "Confirm Booking"
+  },
+  "step6": {
+    "kicker": "Booking Request Recorded",
+    "title": "Swamiye Saranam Ayyappa",
+    "desc": "Your sacred pooja request has been received by the Sri Ayyappa Kshetram office. Our temple staff will contact you shortly to confirm the exact sankalpam time and offering details.",
+    "referenceId": "Reference ID",
+    "selectedSeva": "Selected Seva",
+    "preferredDate": "Preferred Date",
+    "templeOffice": "Temple Office",
+    "bookAnotherBtn": "Book Another Pooja"
+  },
+  "sidebar": {
+    "title": "Booking Summary",
+    "selectedPooja": "Selected Pooja",
+    "offeringPrefix": "Offering:",
+    "officeContact": "Temple Office Contact",
+    "officeNote": "For special homams, group bookings, or panchangam guidance, please call +91 44 2366 0000 or email info@sriayyappakshetram.org."
+  },
+  "nakshatras": {
+    "Ashwini": "Ashwini",
+    "Bharani": "Bharani",
+    "Krittika": "Krittika",
+    "Rohini": "Rohini",
+    "Mrigashira": "Mrigashira",
+    "Ardra": "Ardra",
+    "Punarvasu": "Punarvasu",
+    "Pushya": "Pushya",
+    "Ashlesha": "Ashlesha",
+    "Magha": "Magha",
+    "Purva Phalguni": "Purva Phalguni",
+    "Uttara Phalguni": "Uttara Phalguni",
+    "Hasta": "Hasta",
+    "Chitra": "Chitra",
+    "Swati": "Swati",
+    "Vishakha": "Vishakha",
+    "Anuradha": "Anuradha",
+    "Jyeshtha": "Jyeshtha",
+    "Mula": "Mula",
+    "Purva Ashadha": "Purva Ashadha",
+    "Uttara Ashadha": "Uttara Ashadha",
+    "Shravana": "Shravana",
+    "Dhanishta": "Dhanishta",
+    "Shatabhisha": "Shatabhisha",
+    "Purva Bhadrapada": "Purva Bhadrapada",
+    "Uttara Bhadrapada": "Uttara Bhadrapada",
+    "Revati": "Revati"
+  }
+}

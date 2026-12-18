@@ -1,0 +1,59 @@
+{
+  "hero": {
+    "kickerLeft": "Sri Ayyappa Kshetram • Est. 1973",
+    "kickerRight": "K.K. Nagar, Chennai",
+    "title": "Reach the Sanctuary",
+    "subtitle": "Whether you seek guidance on daily pooja timings, wish to sponsor an Annadanam, or need directions to our K.K. Nagar shrine, our temple office is here to assist every devotee with warmth and reverence."
+  },
+  "details": {
+    "kicker": "Sanctuary Details",
+    "title": "Temple Office & Address",
+    "addressTitle": "Temple Address",
+    "addressLine1": "Sri Ayyappa Kshetram",
+    "addressLine2": "C.P.W.D Quarters, K.K. Nagar",
+    "addressLine3": "Chennai – 600078, Tamil Nadu",
+    "phoneTitle": "Telephone",
+    "phoneHint": "Available during office hours",
+    "emailTitle": "Email",
+    "emailHint": "For seva & general inquiries",
+    "hoursTitle": "Temple Office Hours",
+    "morningSession": "Morning Session",
+    "morningTime": "06:00 AM – 11:00 AM",
+    "eveningSession": "Evening Session",
+    "eveningTime": "05:00 PM – 08:30 PM",
+    "hoursNote": "Open all days of the week. Extended hours apply during Mandala Makara Vilakku season and special festival days."
+  },
+  "form": {
+    "kicker": "Write to Us",
+    "title": "Devotee Inquiry Form",
+    "subtitle": "Share your questions regarding Vazhipadu bookings, Annadanam contributions, or temple schedules.",
+    "nameLabel": "Full Name",
+    "namePlaceholder": "e.g. Karthik Subramanian",
+    "phoneLabel": "Phone Number",
+    "phonePlaceholder": "+91 98400 00000",
+    "emailLabel": "Email Address",
+    "emailPlaceholder": "devotee@example.com",
+    "subjectLabel": "Subject",
+    "subjects": {
+      "pooja": "Pooja Inquiry",
+      "donation": "Donation",
+      "timings": "Temple Timings",
+      "general": "General"
+    },
+    "messageLabel": "Message",
+    "messagePlaceholder": "Please share your inquiry, preferred dates, or star (Nakshatram) details if applicable...",
+    "responseNote": "Our office typically responds within 24 hours.",
+    "submitBtn": "Send Message",
+    "validationError": "Please complete all required fields before sending your inquiry.",
+    "success": "Swamiye Saranam Ayyappa! Thank you, {{name}}. Your inquiry (Ref: {{ref}}) regarding {{subject}} has been received by the Temple Office. We will reach out to you shortly."
+  },
+  "directions": {
+    "kicker": "Pilgrim Transit",
+    "title": "Location & Directions",
+    "desc": "Situated in the peaceful residential enclave of C.P.W.D Quarters, K.K. Nagar, the temple is easily accessible from all parts of Chennai.",
+    "metroTitle": "Nearest Metro",
+    "metroDesc": "Ashok Nagar Metro & Vadapalani Metro (approx. 2.5 km)",
+    "busTitle": "Bus Terminus",
+    "busDesc": "K.K. Nagar Bus Terminus & PSBB School Landmark (5 min walk)"
+  }
+}

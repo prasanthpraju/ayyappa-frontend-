@@ -1,0 +1,276 @@
+{
+  "brand": {
+    "name": "Sri Ayyappa Kshetram",
+    "estShort": "Est. 1973 • K.K. Nagar",
+    "estLong": "Est. 1973 • K.K. Nagar, Chennai",
+    "address": "C.P.W.D Quarters, K.K. Nagar, Chennai – 78",
+    "addressFull": "C.P.W.D Quarters, K.K. Nagar, Chennai – 600078, Tamil Nadu",
+    "motto": "Swamiye Saranam Ayyappa",
+    "pageTitle": "Sri Ayyappa Kshetram — K.K. Nagar, Chennai (Est. 1973)"
+  },
+  "actions": {
+    "bookPooja": "Book Pooja",
+    "donateNow": "Donate Now",
+    "bookNow": "Book Now",
+    "bookOnline": "Book Online",
+    "continue": "Continue",
+    "back": "Back",
+    "close": "Close",
+    "copy": "Copy",
+    "copied": "Copied",
+    "contactOffice": "Contact Office",
+    "contactTempleOffice": "Contact Temple Office",
+    "exploreFullArchive": "Explore Full Archive",
+    "fullSchedule": "Full Schedule",
+    "dismiss": "Dismiss notification",
+    "callHelpline": "Call +91 44 2366 0000"
+  },
+  "footer": {
+    "phoneLabel": "Phone: +91 44 2366 0000",
+    "emailLabel": "Email: info@sriayyappakshetram.org",
+    "quickLinks": "Quick Links",
+    "sevaOfferings": "Seva & Offerings",
+    "connectWithUs": "Connect With Us",
+    "links": {
+      "home": "Home",
+      "aboutUs": "About Us",
+      "templeHistory": "Temple History",
+      "templeTimings": "Temple Timings",
+      "festivals": "Festivals",
+      "contactUs": "Contact Us",
+      "onlineBooking": "Online Pooja Booking",
+      "services": "Temple Services",
+      "donations": "Annadanam & Donations",
+      "events": "Upcoming Events",
+      "administration": "Temple Administration",
+      "gallery": "Photo Gallery"
+    },
+    "aria": {
+      "heritage": "Temple Heritage",
+      "announcements": "Temple Announcements",
+      "location": "Temple Location & Directions"
+    },
+    "copyright": "© 1973–2026 Sri Ayyappa Kshetram, K.K. Nagar, Chennai. All rights reserved.",
+    "est": "Est. 1973"
+  },
+  "portal": {
+    "closeAria": "Close Welcome & Devotee Portal Modal",
+    "title": "Sri Ayyappa Kshetram — Quick Seva",
+    "subtitle": "C.P.W.D Quarters, K.K. Nagar, Chennai – 78 • Est. 1973",
+    "donateTitle": "Donate Now",
+    "donateSubtitle": "Support Annadanam & Temple Sevas",
+    "bookTitle": "Book Pooja",
+    "bookSubtitle": "Reserve Sacred Homams & Vazhipadu",
+    "recordedHeading": "Your Recorded Sevas & Offerings",
+    "dateTbd": "Date TBD",
+    "continueWebsite": "Continue to Website",
+    "emptyRecords": "Your pooja bookings and donations recorded in this browser will appear here."
+  },
+  "gallery": {
+    "archiveBadge": "Temple Archive • Est. 1973",
+    "title": "Sacred Moments",
+    "subtitle": "A visual chronicle of devotion, traditional Kerala temple architecture, and timeless festivals at Sri Ayyappa Kshetram, K.K. Nagar.",
+    "collectionsCount": "8 Curated Collections",
+    "heritageYears": "50+ Years of Heritage",
+    "categoriesAria": "Gallery Categories",
+    "showingPrefix": "Showing",
+    "momentSingular": "moment",
+    "momentPlural": "moments",
+    "archiveLabel": "Archive",
+    "openFullView": "Open full view for {{title}}",
+    "closePreview": "Close preview",
+    "prevImage": "Previous image",
+    "nextImage": "Next image",
+    "categories": {
+      "all": "All",
+      "Temple Architecture": "Temple Architecture",
+      "Lord Ayyappan": "Lord Ayyappan",
+      "Kodimaram": "Kodimaram",
+      "Poojas": "Poojas",
+      "Mandala Pooja": "Mandala Pooja",
+      "Thiru Uthsavam": "Thiru Uthsavam",
+      "Annadhanam": "Annadhanam"
+    },
+    "photos": {
+      "sanctum-ayyappan": {
+        "title": "Sanctum Sanctorum — Lord Ayyappan",
+        "description": "The presiding deity of Sri Ayyappa Kshetram adorned with fresh jasmine garlands, sandalwood paste, and glowing brass oil lamps inside the Sreekovil."
+      },
+      "nalukettu-courtyard": {
+        "title": "Nalukettu Courtyard & Gopuram",
+        "description": "Traditional Kerala-style sloped terracotta roofs, carved granite pillars, and sunlit stone pathways of the K.K. Nagar temple."
+      },
+      "golden-kodimaram": {
+        "title": "The Golden Kodimaram",
+        "description": "The towering brass-plated flagstaff standing in solemn majesty at the entrance of the main sanctum."
+      },
+      "usha-pooja-deeparadhana": {
+        "title": "Usha Pooja & Deeparadhana",
+        "description": "Sacred morning camphor aarti and Vedic chanting as devotees gather for the first darshan of the day."
+      },
+      "mandala-pooja-vilakku": {
+        "title": "Mandala Pooja Vilakku",
+        "description": "Hundreds of brass oil lamps lit across the temple prakaram during the auspicious 41-day Mandala Kalam."
+      },
+      "uthsavam-procession": {
+        "title": "Thiru Uthsavam Pallivetta Procession",
+        "description": "Ceremonial procession accompanied by traditional Chenda Melam percussion and ornamental silk parasols."
+      },
+      "annadhanam-seva": {
+        "title": "Sacred Annadhanam Seva",
+        "description": "Devotees seated in the temple dining hall partaking in traditional banana-leaf Annadhanam prasadam."
+      },
+      "neyyabhishekam-offering": {
+        "title": "Neyyabhishekam Offering",
+        "description": "The sacred pouring of pure cow ghee over the idol of Lord Ayyappan, a cherished ritual for Sabarimala pilgrims."
+      },
+      "carved-sopanam-steps": {
+        "title": "Carved Sopanam Steps",
+        "description": "Intricately sculpted granite steps leading up to the main sanctum, flanked by traditional guardian motifs."
+      }
+    }
+  },
+  "news": {
+    "badge": "Sanctuary Bulletins • Est. 1973",
+    "title": "Temple News & Announcements",
+    "subtitle": "Stay informed about Mandala-Makaravilakku schedules, monthly Uthram star worship, consecration milestones, and community Annadhanam initiatives at Sri Ayyappa Kshetram.",
+    "kicker": "01. Latest Circulars",
+    "sectionTitle": "Sacred Notices for Devotees",
+    "calendarBtn": "View Annual Festival Calendar",
+    "advisoryKicker": "Daily Darshan Advisory",
+    "advisoryTitle": "Temple Open Daily — 4:30 AM to 11:00 AM & 5:00 PM to 9:00 PM",
+    "advisoryDesc": "For special Vazhipadu sankalpam or Irumudi group arrivals, kindly contact the Temple Office ahead of your visit.",
+    "items": {
+      "mandala-season-2026": {
+        "date": "16 Nov 2026 – 14 Jan 2027",
+        "category": "Sacred Season",
+        "title": "Mandala-Makaravilakku 41-Day Vratham & Special Poojas",
+        "summary": "Daily dawn Ganapathy Homam at 5:15 AM, Neyyabhishekam for Irumudi devotees, evening Deeparadhana at 6:30 PM, and daily Annadhanam prasadam throughout the Mandala Kalam.",
+        "actionLabel": "Book Mandala Seva"
+      },
+      "kodimaram-milestone": {
+        "date": "22 June 2026",
+        "category": "Kshetra Milestone",
+        "title": "Kodimaram Prathishta Consecration Milestone",
+        "summary": "The newly crafted teakwood and brass-clad Kodimaram (Dwajasthambam), built in accordance with Kerala Silpa Shastra, stands consecrated before the sanctum.",
+        "actionLabel": "View Temple History"
+      },
+      "monthly-bhajanai": {
+        "date": "Every Saturday & Uthram Star",
+        "category": "Community Seva",
+        "title": "Monthly Uthram Star Laksharchana & Ayyappa Bhajanai",
+        "summary": "Congregational Sahasranama Japam and devotional bhajans continue the 1973 Bhajana Madam heritage in C.P.W.D Quarters, K.K. Nagar.",
+        "actionLabel": "Contact Temple Office"
+      },
+      "annadanam-endowment": {
+        "date": "Ongoing Seva",
+        "category": "Annadanam Trust",
+        "title": "Daily Annadhanam & Nithya Pooja Endowment Contributions Open",
+        "summary": "Devotees may sponsor daily Annadhanam meals or Nithya Pooja items through our dedicated Offerings desk or online contribution form.",
+        "actionLabel": "Support Annadanam"
+      }
+    }
+  },
+  "administration": {
+    "kickerHero": "Sri Ayyappa Kshetram • Est. 1973",
+    "title": "Governance & Tradition",
+    "subtitle": "Temple Administration & Sacred Stewardship",
+    "locationBadge": "K.K. Nagar, Chennai",
+    "serviceYears": "50+ Years of Service",
+    "sec1Kicker": "01. Institutional Trust",
+    "sec1Title": "Temple Trust & Committee Overview",
+    "sec1Para1": "Sri Ayyappa Kshetram is managed by a dedicated temple trust and administrative committee committed to preserving authentic Kerala Tantric worship, transparent seva administration, and community welfare since 1973.",
+    "sec1Para2": "Guided by timeless Agamic principles and accountable civic stewardship, the committee oversees daily pooja schedules, annual Mandala-Makaravilakku observances, Annadanam offerings, and the long-term preservation of the Kshetram's sacred architecture in C.P.W.D Quarters, K.K. Nagar.",
+    "stat1Value": "1973",
+    "stat1Label": "Year Established",
+    "stat2Value": "100%",
+    "stat2Label": "Transparent Seva",
+    "stat3Value": "Daily",
+    "stat3Label": "Annadanam & Pooja",
+    "dharmaQuote": "Every offering, festival, and infrastructure initiative is administered with reverence to Dharma and full accountability to the devotee community.",
+    "sec2Kicker": "02. Core Mandate",
+    "sec2Title": "Key Pillars of Governance",
+    "sec2Subtitle": "Four foundational commitments that anchor the spiritual, financial, and civic life of Sri Ayyappa Kshetram.",
+    "pillars": {
+      "p1Tag": "Pillar 01",
+      "p1Title": "Tantric & Agamic Adherence",
+      "p1Desc": "Upholding authentic Kerala Tantric rituals, daily Usha Pooja, Uchikala Pooja, Athazha Pooja, and seasonal homams in strict accordance with Sabarimala and Agamic traditions.",
+      "p2Tag": "Pillar 02",
+      "p2Title": "Transparent Seva & Annadhanam",
+      "p2Desc": "Ensuring clear receipting, audited accounting, and dignified distribution of sacred prasadam and daily Annadanam meals for visiting devotees and pilgrims.",
+      "p3Tag": "Pillar 03",
+      "p3Title": "Heritage & Kshetra Maintenance",
+      "p3Desc": "Preserving the sanctum sanctorum, Nalukettu courtyard, granite stonework, and traditional wood carvings so the Kshetram remains serene and structurally sound for generations.",
+      "p4Tag": "Pillar 04",
+      "p4Title": "Community & Devotee Welfare",
+      "p4Desc": "Supporting spiritual education, bhajan sabhas, elder care, and accessible darshan facilities for families, senior citizens, and Ayyappa devotees across Chennai."
+    },
+    "sec3Kicker": "03. Sacred Craftsmanship",
+    "sec3Title": "Architectural & Spiritual Stewardship",
+    "sec3Desc": "The enduring sanctity and traditional Kerala proportions of Sri Ayyappa Kshetram stand as a testament to dedicated Vasthu and temple construction masters who shaped its sacred spaces.",
+    "archRole": "Architectural Expert",
+    "archName": "Sri. Unnikrishnan Namboothiri",
+    "archDesc": "Guided the Kshetram's authentic Kerala Vasthu Shastra alignment, sanctum proportions, and traditional temple architecture in harmony with Agamic principles.",
+    "archBadge": "Vasthu & Agamic Design",
+    "constRole": "Temple Constructor",
+    "constName": "Sri. Shajikumar",
+    "constDesc": "Executed the structural craftsmanship, stonework, and sacred precincts of the temple, translating traditional Kerala temple design into lasting reality.",
+    "constBadge": "Sacred Construction"
+  },
+  "timings": {
+    "heroKicker": "Darshan & Pooja Schedule",
+    "title": "Temple Timings",
+    "subtitle": "Plan your visit to Sri Ayyappa Kshetram, K.K. Nagar, Chennai. Daily darshan and pooja schedules follow traditional Kerala temple customs.",
+    "dailyScheduleBadge": "Daily Schedule",
+    "scheduleHeading": "Daily Darshan & Pooja Timings",
+    "morningTitle": "Morning",
+    "eveningTitle": "Evening",
+    "morningRows": [
+      { "time": "4:00 AM", "label": "Palli Unarthal" },
+      { "time": "4:30 AM", "label": "Temple Opens" },
+      { "time": "5:15 AM", "label": "Ganapathy Homam Starts" },
+      { "time": "5:30 AM", "label": "Abhishekam" },
+      { "time": "7:00 AM", "label": "Usha Pooja" },
+      { "time": "7:15 AM", "label": "Sreebali" },
+      { "time": "10:30 AM", "label": "Ucha Pooja" },
+      { "time": "10:45 AM", "label": "Sreebali" },
+      { "time": "11:00 AM", "label": "Temple Closes" }
+    ],
+    "eveningRows": [
+      { "time": "5:00 PM", "label": "Temple Reopens" },
+      { "time": "6:30 PM", "label": "Deeparadhana" },
+      { "time": "8:30 PM", "label": "Athazha Pooja" },
+      { "time": "8:45 PM", "label": "Sreebali" },
+      { "time": "9:00 PM", "label": "Temple Closes" }
+    ],
+    "helplineLabel": "Temple Office Helpline",
+    "locationLabel": "Temple Location",
+    "locationLine1": "C.P.W.D Quarters, K.K. Nagar,",
+    "locationLine2": "Chennai – 78, Tamil Nadu",
+    "noticeInfo": "Daily darshan, abhishekam, and deeparadhana timings are displayed on the temple notice board at the main entrance.",
+    "seasonalKicker": "02. Annual & Monthly Observances",
+    "seasonalTitle": "Seasonal & Festival Schedule Highlights",
+    "seasonalSubtitle": "Exact timings for all seasonal poojas, processions, and special darshan hours are announced at the temple notice board.",
+    "noticeBoardFooter": "Exact timings announced at the temple notice board",
+    "seasonalCards": {
+      "mandala": {
+        "badge": "Nov – Jan",
+        "title": "Mandala-Makaravilakku Season",
+        "desc": "Extended darshan hours, special Neyyabhishekam, and evening Deeparadhana observances throughout the sacred 41-day Mandala-Makaravilakku period."
+      },
+      "masam": {
+        "badge": "Monthly",
+        "title": "Monthly Malayalam Masam Poojas",
+        "desc": "Special rituals held on the first day of every Malayalam month (Masapirappu), alongside auspicious observances such as Vishu, Karkidakam, and Chingam."
+      },
+      "uthsavam": {
+        "badge": "Annual Festival",
+        "title": "Thiru Uthsavam",
+        "desc": "The annual temple festival featuring Kodiyettam (flag hoisting), traditional percussion, Utsava Bali, and the sacred Aarattu procession."
+      }
+    },
+    "ctaKicker": "Planning a Group Darshan or Special Seva?",
+    "ctaTitle": "Reach Out to the Temple Office",
+    "ctaDesc": "For the latest updates on daily darshan hours, special pooja bookings, or festival schedules, please call our office at +91 44 2366 0000 or visit the temple notice board at C.P.W.D Quarters, K.K. Nagar, Chennai – 78."
+  }
+}
