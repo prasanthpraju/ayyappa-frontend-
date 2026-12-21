@@ -25,9 +25,9 @@ interface DonationPageProps {
   onSubmitDonation?: (...args: any[]) => any;
 }
 
-const API_URL = (
-  import.meta.env.VITE_API_URL 
-).replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL).replace(/\/$/, "");
+
+const HERO_COVER_IMAGE = "/assets/cover1.jpg";
 
 type DonationType =
   | "ANNADHANAM"
@@ -104,12 +104,16 @@ export function DonationPage(_props: DonationPageProps = {}) {
   const [errorMsg, setErrorMsg] = useState("");
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [confirmation, setConfirmation] = useState<DonationConfirmation | null>(null);
+  const [confirmation, setConfirmation] = useState<DonationConfirmation | null>(
+    null
+  );
 
   const formRef = useRef<HTMLFormElement>(null);
   const confirmationRef = useRef<HTMLDivElement>(null);
 
-  const selectedPurpose = DONATION_PURPOSES.find((item) => item.value === purpose);
+  const selectedPurpose = DONATION_PURPOSES.find(
+    (item) => item.value === purpose
+  );
 
   const handleSelectPurposeCard = (selectedPurpose: DonationType) => {
     setPurpose(selectedPurpose);
@@ -146,7 +150,9 @@ export function DonationPage(_props: DonationPageProps = {}) {
     const cleanTransactionId = transactionId.trim();
 
     if (!cleanTransactionId && !paymentScreenshot) {
-      setErrorMsg("Please enter your UPI transaction ID or upload a payment screenshot.");
+      setErrorMsg(
+        "Please enter your UPI transaction ID or upload a payment screenshot."
+      );
       return;
     }
     if (paymentScreenshot) {
@@ -168,8 +174,10 @@ export function DonationPage(_props: DonationPageProps = {}) {
       formData.append("email", email.trim().toLowerCase());
       formData.append("donationType", purpose);
       formData.append("amount", String(Number(amount)));
-      if (cleanTransactionId) formData.append("transactionId", cleanTransactionId);
-      if (paymentScreenshot) formData.append("paymentScreenshot", paymentScreenshot);
+      if (cleanTransactionId)
+        formData.append("transactionId", cleanTransactionId);
+      if (paymentScreenshot)
+        formData.append("paymentScreenshot", paymentScreenshot);
 
       const response = await fetch(`${API_URL}/payments/donations/submit`, {
         method: "POST",
@@ -179,7 +187,9 @@ export function DonationPage(_props: DonationPageProps = {}) {
       const result = await response.json().catch(() => ({}));
       if (!response.ok || result?.success === false) {
         throw new Error(
-          result?.error?.message || result?.message || "Unable to submit donation. Please try again."
+          result?.error?.message ||
+            result?.message ||
+            "Unable to submit donation. Please try again."
         );
       }
 
@@ -196,10 +206,15 @@ export function DonationPage(_props: DonationPageProps = {}) {
       setPhone("");
       setEmail("");
       window.setTimeout(() => {
-        confirmationRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        confirmationRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+        });
       }, 50);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Donation submission failed.");
+      setErrorMsg(
+        error instanceof Error ? error.message : "Donation submission failed."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -208,18 +223,16 @@ export function DonationPage(_props: DonationPageProps = {}) {
   return (
     <main className="w-full overflow-x-clip bg-surface text-on-surface">
       {/* =====================================================
-          01. HERO BANNER
+        1. HERO BANNER
       ===================================================== */}
-      <section className="relative flex min-h-[380px] items-center bg-primary pt-28 pb-16 sm:min-h-[440px] sm:pt-32 sm:pb-20">
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: `url('${TEMPLE_IMAGES.donationHero}')` }}
-          aria-hidden="true"
+      <section className="relative overflow-hidden bg-[#240B0A] pt-28 pb-14 text-white sm:pt-32 sm:pb-16">
+        <img
+          src={HERO_COVER_IMAGE}
+          alt="Sri Ayyappa Kshetram illuminated sanctum and Dwajasthambam"
+          className="absolute inset-0 h-full w-full object-cover object-[center_58%]"
         />
 
-        {/* Left-only neutral scrim for crisp readability */}
-        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 via-55% to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-black/25 sm:hidden" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#1E0807]/90 via-[#2D0D0B]/65 to-[#1E0807]/30" />
 
         <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-8 lg:px-12">
           <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
@@ -231,13 +244,13 @@ export function DonationPage(_props: DonationPageProps = {}) {
                 </span>
               </div>
 
-              <h1 className="font-display-lg text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
+              <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
                 Donations &amp; Seva
               </h1>
 
-              <p className="font-body-lg mt-4 max-w-xl text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)]">
-                Your voluntary offering supports Annadhanam, Nithya Pooja,
-                Ucha Kala Pooja and the regular maintenance of our temple.
+              <p className="mt-3 max-w-xl text-sm leading-7 text-white/85 sm:text-base">
+                Your voluntary offering supports Annadhanam, Nithya Pooja, Ucha
+                Kala Pooja and the regular maintenance of our temple.
               </p>
             </div>
 
@@ -259,7 +272,7 @@ export function DonationPage(_props: DonationPageProps = {}) {
       </section>
 
       {/* =====================================================
-          02. DONATION PURPOSES
+        02. DONATION PURPOSES
       ===================================================== */}
       <section className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-8 sm:py-20 lg:px-12">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -336,7 +349,7 @@ export function DonationPage(_props: DonationPageProps = {}) {
       </section>
 
       {/* =====================================================
-          03. OFFERING FORM & TEMPLE OFFICE DESK
+        03. OFFERING FORM & TEMPLE OFFICE DESK
       ===================================================== */}
       <section className="border-t border-outline-variant/50 bg-surface-container-lowest py-14 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
@@ -367,7 +380,9 @@ export function DonationPage(_props: DonationPageProps = {}) {
                       id="donation-purpose"
                       name="purpose"
                       value={purpose}
-                      onChange={(e) => setPurpose(e.target.value as DonationType)}
+                      onChange={(e) =>
+                        setPurpose(e.target.value as DonationType)
+                      }
                       required
                       className={`${inputClass} cursor-pointer appearance-none pr-10`}
                     >
@@ -407,7 +422,8 @@ export function DonationPage(_props: DonationPageProps = {}) {
                     />
                   </div>
                   <p className="mt-2 text-xs text-on-surface-variant">
-                    Enter an amount of your choice. No fixed or pre-selected donation amount.
+                    Enter an amount of your choice. No fixed or pre-selected
+                    donation amount.
                   </p>
                 </div>
 
@@ -473,7 +489,10 @@ export function DonationPage(_props: DonationPageProps = {}) {
                     className="mt-0.5 shrink-0 text-secondary"
                   />
                   <p>
-                    After entering your details, scan the temple QR code and submit your UPI transaction ID or payment screenshot. Your donation remains pending until verified by the temple administrator.
+                    After entering your details, scan the temple QR code and
+                    submit your UPI transaction ID or payment screenshot. Your
+                    donation remains pending until verified by the temple
+                    administrator.
                   </p>
                 </div>
 
@@ -500,15 +519,22 @@ export function DonationPage(_props: DonationPageProps = {}) {
                 >
                   <div className="flex items-center gap-2.5 text-on-secondary-fixed">
                     <CheckCircle2 size={20} className="shrink-0" />
-                    <h3 className="font-title-md">Donation Submitted Successfully</h3>
+                    <h3 className="font-title-md">
+                      Donation Submitted Successfully
+                    </h3>
                   </div>
                   <p className="mt-2.5 text-sm leading-6 text-on-secondary-fixed-variant">
-                    Thank you, <strong>{confirmation.donorName}</strong>. Your offering of{" "}
-                    <strong className="tabular-nums">₹{confirmation.amount.toLocaleString("en-IN")}</strong>{" "}
-                    towards <strong>&ldquo;{confirmation.purpose}&rdquo;</strong> has been received.
+                    Thank you, <strong>{confirmation.donorName}</strong>. Your
+                    offering of{" "}
+                    <strong className="tabular-nums">
+                      ₹{confirmation.amount.toLocaleString("en-IN")}
+                    </strong>{" "}
+                    towards <strong>&ldquo;{confirmation.purpose}&rdquo;</strong>{" "}
+                    has been received.
                   </p>
                   <p className="mt-2 text-xs leading-5 text-on-secondary-fixed-variant">
-                    Your donation is now pending verification. The temple will email you after the administrator verifies your payment.
+                    Your donation is now pending verification. The temple will
+                    email you after the administrator verifies your payment.
                   </p>
                 </div>
               )}
@@ -517,11 +543,11 @@ export function DonationPage(_props: DonationPageProps = {}) {
             {/* RIGHT: OFFICE DESK & BLESSING */}
             <aside className="space-y-6 lg:sticky lg:top-24 lg:col-span-5">
               <div className="overflow-hidden rounded-xl border border-outline-variant/60 bg-surface">
-                <div className="h-48 w-full overflow-hidden bg-surface-container">
+                <div className="aspect-[16/10] w-full overflow-hidden bg-surface-container">
                   <SacredImage
                     src={TEMPLE_IMAGES.donationAnnadhanam}
                     alt="Traditional brass Annadhanam vessels and banana leaf prasadam meal"
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover object-center transition-transform duration-500 hover:scale-[1.03]"
                     fallbackTitle="Annadhanam Seva"
                   />
                 </div>
@@ -531,8 +557,9 @@ export function DonationPage(_props: DonationPageProps = {}) {
                     Temple Office &amp; Receipt Desk
                   </h3>
                   <p className="font-body-sm mt-2 text-on-surface-variant">
-                    For in-person donations, enquiries and official receipts, devotees may
-                    contact or visit the Temple Office during darshan hours.
+                    For in-person donations, enquiries and official receipts,
+                    devotees may contact or visit the Temple Office during
+                    darshan hours.
                   </p>
 
                   <div className="mt-5 space-y-3 border-t border-outline-variant/50 pt-4 text-xs text-on-surface sm:text-sm">
@@ -542,7 +569,8 @@ export function DonationPage(_props: DonationPageProps = {}) {
                         className="mt-0.5 shrink-0 text-secondary"
                       />
                       <span className="tabular-nums">
-                        Morning: 7:00 AM – 10:00 AM &bull; Evening: 6:00 PM – 8:00 PM
+                        Morning: 7:00 AM – 10:00 AM &bull; Evening: 6:00 PM –
+                        8:00 PM
                       </span>
                     </div>
 
@@ -551,7 +579,10 @@ export function DonationPage(_props: DonationPageProps = {}) {
                         size={16}
                         className="mt-0.5 shrink-0 text-secondary"
                       />
-                      <span>C.P.W.D. Quarters, Kamarajar Salai, K.K. Nagar, Chennai – 600078</span>
+                      <span>
+                        C.P.W.D. Quarters, Kamarajar Salai, K.K. Nagar, Chennai
+                        – 600078
+                      </span>
                     </div>
 
                     <a
@@ -590,45 +621,121 @@ export function DonationPage(_props: DonationPageProps = {}) {
           <div className="my-auto w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="flex items-start justify-between gap-4 bg-primary px-5 py-5 text-white sm:px-7">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-secondary-fixed-dim">Donation payment</p>
-                <h2 id="donation-payment-title" className="mt-2 text-xl font-extrabold sm:text-2xl">Complete Your Donation</h2>
-                <p className="mt-1 text-xs text-white/75">Scan the QR code and submit your payment proof.</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-secondary-fixed-dim">
+                  Donation payment
+                </p>
+                <h2
+                  id="donation-payment-title"
+                  className="mt-2 text-xl font-extrabold sm:text-2xl"
+                >
+                  Complete Your Donation
+                </h2>
+                <p className="mt-1 text-xs text-white/75">
+                  Scan the QR code and submit your payment proof.
+                </p>
               </div>
-              <button type="button" onClick={() => setPaymentOpen(false)} disabled={submitting} aria-label="Close payment window" className="cursor-pointer rounded-lg p-2 text-white/80 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed">
+              <button
+                type="button"
+                onClick={() => setPaymentOpen(false)}
+                disabled={submitting}
+                aria-label="Close payment window"
+                className="cursor-pointer rounded-lg p-2 text-white/80 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed"
+              >
                 <X size={21} />
               </button>
             </div>
 
             <div className="max-h-[75vh] space-y-5 overflow-y-auto p-5 sm:p-7">
               <div className="rounded-xl border border-amber-200 bg-[#fffaf0] p-4 text-center">
-                <p className="text-xs font-bold uppercase tracking-wider text-stone-600">Donation amount</p>
-                <p className="mt-2 text-3xl font-black text-[#58131d]">₹{Number(amount || 0).toLocaleString("en-IN")}</p>
-                <p className="mt-1 text-xs text-stone-500">{selectedPurpose?.purpose}</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-stone-600">
+                  Donation amount
+                </p>
+                <p className="mt-2 text-3xl font-black text-[#58131d]">
+                  ₹{Number(amount || 0).toLocaleString("en-IN")}
+                </p>
+                <p className="mt-1 text-xs text-stone-500">
+                  {selectedPurpose?.purpose}
+                </p>
               </div>
 
               <div className="rounded-xl border border-stone-200 p-4">
-                <h3 className="text-sm font-extrabold text-[#58131d]">Scan QR code to pay</h3>
+                <h3 className="text-sm font-extrabold text-[#58131d]">
+                  Scan QR code to pay
+                </h3>
                 <div className="mt-3 flex justify-center rounded-xl bg-white p-3">
-                  <img src="/assets/qr.jpg" alt="Sri Ayyappa Kshetram UPI payment QR code" className="h-auto max-h-72 w-full max-w-[280px] object-contain" />
+                  <img
+                    src="/assets/qr.jpg"
+                    alt="Sri Ayyappa Kshetram UPI payment QR code"
+                    className="h-auto max-h-72 w-full max-w-[280px] object-contain"
+                  />
                 </div>
-                <p className="mt-2 text-center text-xs text-stone-500">Pay the exact donation amount using any UPI app.</p>
+                <p className="mt-2 text-center text-xs text-stone-500">
+                  Pay the exact donation amount using any UPI app.
+                </p>
               </div>
 
               <div>
-                <label htmlFor="donation-transaction-id" className="text-sm font-bold text-[#58131d]">UPI Transaction ID / UTR <span className="ml-2 text-xs font-medium text-stone-400">(optional if screenshot uploaded)</span></label>
-                <input id="donation-transaction-id" type="text" value={transactionId} onChange={(event) => setTransactionId(event.target.value)} maxLength={100} placeholder="Enter your UPI transaction ID" className="mt-2 min-h-12 w-full rounded-xl border border-stone-200 px-4 py-3 text-sm outline-none transition focus:border-amber-700 focus:ring-2 focus:ring-amber-100" />
-              </div>
-
-              <div>
-                <label htmlFor="donation-payment-screenshot" className="text-sm font-bold text-[#58131d]">Payment Screenshot <span className="ml-2 text-xs font-medium text-stone-400">(optional if UTR entered)</span></label>
-                <label htmlFor="donation-payment-screenshot" className="mt-2 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-stone-300 bg-stone-50 px-4 py-5 text-center transition hover:border-amber-700 hover:bg-amber-50/50">
-                  <Upload size={22} className="text-[#681522]" />
-                  <span className="mt-2 text-sm font-bold text-stone-700">{paymentScreenshot ? paymentScreenshot.name : "Choose payment screenshot"}</span>
-                  <span className="mt-1 text-xs text-stone-500">Image only · Maximum 5 MB</span>
+                <label
+                  htmlFor="donation-transaction-id"
+                  className="text-sm font-bold text-[#58131d]"
+                >
+                  UPI Transaction ID / UTR{" "}
+                  <span className="ml-2 text-xs font-medium text-stone-400">
+                    (optional if screenshot uploaded)
+                  </span>
                 </label>
-                <input id="donation-payment-screenshot" type="file" accept="image/*" className="sr-only" onChange={(event) => setPaymentScreenshot(event.target.files?.[0] || null)} />
+                <input
+                  id="donation-transaction-id"
+                  type="text"
+                  value={transactionId}
+                  onChange={(event) => setTransactionId(event.target.value)}
+                  maxLength={100}
+                  placeholder="Enter your UPI transaction ID"
+                  className="mt-2 min-h-12 w-full rounded-xl border border-stone-200 px-4 py-3 text-sm outline-none transition focus:border-amber-700 focus:ring-2 focus:ring-amber-100"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="donation-payment-screenshot"
+                  className="text-sm font-bold text-[#58131d]"
+                >
+                  Payment Screenshot{" "}
+                  <span className="ml-2 text-xs font-medium text-stone-400">
+                    (optional if UTR entered)
+                  </span>
+                </label>
+                <label
+                  htmlFor="donation-payment-screenshot"
+                  className="mt-2 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-stone-300 bg-stone-50 px-4 py-5 text-center transition hover:border-amber-700 hover:bg-amber-50/50"
+                >
+                  <Upload size={22} className="text-[#681522]" />
+                  <span className="mt-2 text-sm font-bold text-stone-700">
+                    {paymentScreenshot
+                      ? paymentScreenshot.name
+                      : "Choose payment screenshot"}
+                  </span>
+                  <span className="mt-1 text-xs text-stone-500">
+                    Image only · Maximum 5 MB
+                  </span>
+                </label>
+                <input
+                  id="donation-payment-screenshot"
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(event) =>
+                    setPaymentScreenshot(event.target.files?.[0] || null)
+                  }
+                />
                 {paymentScreenshot && (
-                  <button type="button" onClick={() => setPaymentScreenshot(null)} className="mt-2 cursor-pointer text-xs font-semibold text-red-600 hover:underline">Remove selected screenshot</button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentScreenshot(null)}
+                    className="mt-2 cursor-pointer text-xs font-semibold text-red-600 hover:underline"
+                  >
+                    Remove selected screenshot
+                  </button>
                 )}
               </div>
 
@@ -639,10 +746,28 @@ export function DonationPage(_props: DonationPageProps = {}) {
                 </div>
               )}
 
-              <div className="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Your donation will remain pending until the temple administrator verifies your payment. Submitting proof does not automatically confirm the donation.</div>
+              <div className="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+                Your donation will remain pending until the temple administrator
+                verifies your payment. Submitting proof does not automatically
+                confirm the donation.
+              </div>
 
-              <button type="button" onClick={() => void handlePaymentSubmit()} disabled={submitting} className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#681522] px-5 py-3 text-sm font-extrabold text-white transition hover:bg-[#4e101a] disabled:cursor-not-allowed disabled:opacity-60">
-                {submitting ? <><Loader2 size={18} className="animate-spin" />Submitting Donation...</> : <>Submit Donation <ArrowRight size={17} /></>}
+              <button
+                type="button"
+                onClick={() => void handlePaymentSubmit()}
+                disabled={submitting}
+                className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#681522] px-5 py-3 text-sm font-extrabold text-white transition hover:bg-[#4e101a] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 size={18} className="animate-spin" />
+                    Submitting Donation...
+                  </>
+                ) : (
+                  <>
+                    Submit Donation <ArrowRight size={17} />
+                  </>
+                )}
               </button>
             </div>
           </div>

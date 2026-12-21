@@ -8,7 +8,6 @@ import {
   Loader2,
   Search,
   ShoppingCart,
-  Sparkles,
   X,
 } from "lucide-react";
 
@@ -19,13 +18,9 @@ import {
   type Nakshatra,
 } from "../services/templeService";
 
-const API_URL = (
-  import.meta.env.VITE_API_URL
-).replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL).replace(/\/$/, "");
 
-const STRAPI_URL = 
-   "https://api.sriayyappakshetram.com"
-;
+const STRAPI_URL = "https://api.sriayyappakshetram.com";
 
 const HERO_COVER_IMAGE = "/assets/cover1.jpg";
 
@@ -197,9 +192,7 @@ function getDescription(value: unknown): string {
       if (!node || typeof node !== "object") return "";
 
       return `${node.text || ""} ${
-        Array.isArray(node.children)
-          ? getDescription(node.children)
-          : ""
+        Array.isArray(node.children) ? getDescription(node.children) : ""
       }`;
     })
     .join(" ")
@@ -230,9 +223,7 @@ function getSpecialDates(offering: Offering): string[] {
   ).sort();
 }
 
-export default function OnlineBookingPage({
-  initialPoojaName,
-}: Props) {
+export default function OnlineBookingPage({ initialPoojaName }: Props) {
   const [offerings, setOfferings] = useState<Offering[]>([]);
   const [nakshatras, setNakshatras] = useState<Nakshatra[]>([]);
 
@@ -240,8 +231,9 @@ export default function OnlineBookingPage({
   const [dataError, setDataError] = useState("");
 
   const [search, setSearch] = useState("");
-  const [selectedOffering, setSelectedOffering] =
-    useState<Offering | null>(null);
+  const [selectedOffering, setSelectedOffering] = useState<Offering | null>(
+    null
+  );
 
   const [selectedNakshatra, setSelectedNakshatra] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
@@ -268,10 +260,7 @@ export default function OnlineBookingPage({
 
         const available = poojas
           .filter((item) => item.isActive)
-          .sort(
-            (a, b) =>
-              (a.sortOrder || 0) - (b.sortOrder || 0)
-          );
+          .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
 
         setOfferings(available);
 
@@ -284,8 +273,7 @@ export default function OnlineBookingPage({
         if (initialPoojaName) {
           const match = available.find(
             (item) =>
-              item.name.toLowerCase() ===
-              initialPoojaName.toLowerCase()
+              item.name.toLowerCase() === initialPoojaName.toLowerCase()
           );
 
           if (match) setSelectedOffering(match);
@@ -293,9 +281,7 @@ export default function OnlineBookingPage({
       } catch (err) {
         if (active) {
           setDataError(
-            err instanceof Error
-              ? err.message
-              : "Unable to load poojas."
+            err instanceof Error ? err.message : "Unable to load poojas."
           );
         }
       } finally {
@@ -394,13 +380,8 @@ export default function OnlineBookingPage({
       selectedOffering.availabilityType === "SPECIAL" &&
       activeSpecialDates.length > 0;
 
-    if (
-      isSpecialEventBooking &&
-      !activeSpecialDates.includes(selectedDate)
-    ) {
-      setError(
-        "This special pooja is not available on the selected date."
-      );
+    if (isSpecialEventBooking && !activeSpecialDates.includes(selectedDate)) {
+      setError("This special pooja is not available on the selected date.");
       return;
     }
 
@@ -467,9 +448,7 @@ export default function OnlineBookingPage({
       );
 
       if (duplicate) {
-        throw new Error(
-          "This exact pooja selection is already in your cart."
-        );
+        throw new Error("This exact pooja selection is already in your cart.");
       }
 
       const item: BookingCartItem = {
@@ -533,23 +512,18 @@ export default function OnlineBookingPage({
         <div className="absolute inset-0 bg-gradient-to-r from-[#1E0807]/90 via-[#2D0D0B]/65 to-[#1E0807]/30" />
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-amber-200">
-            <Sparkles size={14} />
-            Sri Ayyappa Kshetram · K.K. Nagar
-          </p>
-
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl">
+          <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">
             Online Pooja Booking
           </h1>
 
           <p className="mt-3 max-w-2xl text-sm leading-7 text-white/80 sm:text-base">
-            Select your pooja, choose the devotee's Nakshatra,
-            and select your preferred booking date.
+            Select your pooja, choose the devotee's Nakshatra, and select your
+            preferred booking date.
           </p>
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-8 lg:px-12">
+      <div className="mx-auto max-w-7xl px-3 pt-6 sm:px-8 sm:pt-8 lg:px-12">
         {error && (
           <div className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
             <AlertCircle size={18} className="mt-0.5 shrink-0" />
@@ -595,8 +569,8 @@ export default function OnlineBookingPage({
               </button>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 p-5 sm:p-7 md:grid-cols-[190px_1fr]">
-              <div className="h-44 overflow-hidden rounded-xl bg-[#f6f0e5]">
+            <div className="grid grid-cols-1 gap-6 p-5 sm:p-7 md:grid-cols-[170px_1fr]">
+              <div className="h-36 overflow-hidden rounded-xl bg-[#f6f0e5] md:h-40">
                 {getImageUrl(selectedOffering) ? (
                   <img
                     src={getImageUrl(selectedOffering)!}
@@ -605,7 +579,7 @@ export default function OnlineBookingPage({
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center">
-                    <Flower2 size={42} className="text-amber-700" />
+                    <Flower2 size={38} className="text-amber-700" />
                   </div>
                 )}
               </div>
@@ -636,10 +610,7 @@ export default function OnlineBookingPage({
                       <option value="">Select Nakshatra</option>
 
                       {nakshatras.map((item) => (
-                        <option
-                          key={item.documentId}
-                          value={item.documentId}
-                        >
+                        <option key={item.documentId} value={item.documentId}>
                           {item.name}
                         </option>
                       ))}
@@ -691,7 +662,8 @@ export default function OnlineBookingPage({
 
                     {hasActiveSpecialDates && (
                       <p className="mt-2 text-xs text-amber-800">
-                        Only administrator-configured dates are available for this special event.
+                        Only administrator-configured dates are available for
+                        this special event.
                       </p>
                     )}
                   </div>
@@ -709,11 +681,7 @@ export default function OnlineBookingPage({
                 <button
                   type="button"
                   onClick={() => void addToCart()}
-                  disabled={
-                    adding ||
-                    !selectedNakshatra ||
-                    !selectedDate
-                  }
+                  disabled={adding || !selectedNakshatra || !selectedDate}
                   className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#681522] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#4e101a] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                   {adding ? (
@@ -734,17 +702,17 @@ export default function OnlineBookingPage({
         )}
 
         <section>
-          <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="mb-5 flex flex-col justify-between gap-4 sm:mb-6 sm:flex-row sm:items-end">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-amber-700">
                 Temple Offerings
               </p>
 
-              <h2 className="mt-2 text-2xl font-extrabold text-[#58131d] sm:text-3xl">
+              <h2 className="mt-1.5 text-xl font-extrabold text-[#58131d] sm:mt-2 sm:text-3xl">
                 Choose Your Pooja
               </h2>
 
-              <p className="mt-2 text-sm text-stone-500">
+              <p className="mt-1 text-xs text-stone-500 sm:mt-2 sm:text-sm">
                 Select an offering to view its booking details.
               </p>
             </div>
@@ -760,7 +728,7 @@ export default function OnlineBookingPage({
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search pooja..."
-                className="w-full rounded-xl border border-stone-200 bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-amber-700 focus:ring-2 focus:ring-amber-100"
+                className="w-full rounded-xl border border-stone-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none focus:border-amber-700 focus:ring-2 focus:ring-amber-100 sm:py-3"
               />
             </div>
           </div>
@@ -769,9 +737,7 @@ export default function OnlineBookingPage({
             <div className="flex flex-col items-center justify-center rounded-2xl border border-stone-200 bg-white py-20">
               <Loader2 size={30} className="animate-spin text-[#681522]" />
 
-              <p className="mt-3 text-sm text-stone-600">
-                Loading poojas...
-              </p>
+              <p className="mt-3 text-sm text-stone-600">Loading poojas...</p>
             </div>
           ) : dataError ? (
             <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">
@@ -781,16 +747,14 @@ export default function OnlineBookingPage({
             <div className="rounded-2xl border border-dashed border-stone-300 bg-white py-16 text-center">
               <Flower2 size={38} className="mx-auto text-amber-700" />
 
-              <h3 className="mt-3 font-bold text-[#58131d]">
-                No Poojas Found
-              </h3>
+              <h3 className="mt-3 font-bold text-[#58131d]">No Poojas Found</h3>
 
               <p className="mt-1 text-sm text-stone-500">
                 Try another search keyword.
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
               {filteredOfferings.map((offering) => {
                 const image = getImageUrl(offering);
                 const upcomingSpecialDates = getSpecialDates(offering);
@@ -798,9 +762,9 @@ export default function OnlineBookingPage({
                 return (
                   <article
                     key={offering.documentId}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-[#e9e1d5] bg-white transition duration-200 hover:-translate-y-1 hover:shadow-lg"
+                    className="group flex flex-col overflow-hidden rounded-xl border border-[#e9e1d5] bg-white transition duration-200 hover:-translate-y-1 hover:shadow-lg sm:rounded-2xl"
                   >
-                    <div className="relative h-52 overflow-hidden bg-[#f4eee3]">
+                    <div className="relative h-28 overflow-hidden bg-[#f4eee3] sm:h-36 lg:h-40">
                       {image ? (
                         <img
                           src={image}
@@ -810,39 +774,43 @@ export default function OnlineBookingPage({
                         />
                       ) : (
                         <div className="flex h-full items-center justify-center">
-                          <Flower2 size={44} className="text-amber-700" />
+                          <Flower2
+                            size={32}
+                            className="text-amber-700 sm:h-10 sm:w-10"
+                          />
                         </div>
                       )}
                     </div>
 
-                    <div className="flex flex-1 flex-col p-5">
-                      <h3 className="text-lg font-bold text-[#58131d]">
+                    <div className="flex flex-1 flex-col p-3 sm:p-4 lg:p-5">
+                      <h3 className="line-clamp-2 text-sm font-bold leading-snug text-[#58131d] sm:text-base lg:text-lg">
                         {offering.name}
                       </h3>
 
                       {upcomingSpecialDates.length > 0 && (
-                        <p className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-900">
-                          <CalendarDays size={13} />
-                          Special Event: {formatShortDate(upcomingSpecialDates[0])}
-
-                          {upcomingSpecialDates.length > 1
-                            ? ` (+${upcomingSpecialDates.length - 1} more)`
-                            : ""}
+                        <p className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900 sm:mt-2 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px]">
+                          <CalendarDays size={11} className="shrink-0 sm:h-3.5 sm:w-3.5" />
+                          <span className="truncate">
+                            {formatShortDate(upcomingSpecialDates[0])}
+                            {upcomingSpecialDates.length > 1
+                              ? ` (+${upcomingSpecialDates.length - 1})`
+                              : ""}
+                          </span>
                         </p>
                       )}
 
-                      <p className="mt-2 line-clamp-3 min-h-[60px] text-sm leading-6 text-stone-500">
+                      <p className="mt-1.5 line-clamp-2 min-h-[32px] text-[11px] leading-4 text-stone-500 sm:mt-2 sm:line-clamp-3 sm:min-h-[54px] sm:text-sm sm:leading-5">
                         {getDescription(offering.description) ||
                           "Traditional sacred offering at Sri Ayyappa Kshetram."}
                       </p>
 
-                      <div className="mt-auto flex items-center justify-between gap-3 border-t border-stone-100 pt-4">
+                      <div className="mt-auto flex flex-col gap-2.5 border-t border-stone-100 pt-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-4">
                         <div>
-                          <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+                          <p className="text-[9px] font-semibold uppercase tracking-wider text-stone-400 sm:text-[10px]">
                             Offering Amount
                           </p>
 
-                          <p className="mt-1 text-xl font-extrabold text-[#58131d]">
+                          <p className="mt-0.5 text-base font-extrabold text-[#58131d] sm:mt-1 sm:text-xl">
                             ₹{money(Number(offering.price))}
                           </p>
                         </div>
@@ -850,10 +818,10 @@ export default function OnlineBookingPage({
                         <button
                           type="button"
                           onClick={() => chooseOffering(offering)}
-                          className="inline-flex items-center gap-2 rounded-lg bg-[#681522] px-4 py-3 text-xs font-bold text-white transition hover:bg-[#4e101a]"
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#681522] px-3 py-2 text-[11px] font-bold text-white transition hover:bg-[#4e101a] sm:w-auto sm:gap-2 sm:px-4 sm:py-2.5 sm:text-xs"
                         >
                           Select Pooja
-                          <ArrowRight size={15} />
+                          <ArrowRight size={13} className="sm:h-3.5 sm:w-3.5" />
                         </button>
                       </div>
                     </div>
@@ -864,17 +832,17 @@ export default function OnlineBookingPage({
           )}
         </section>
 
-        <div className="mt-9 rounded-xl border border-[#eadfca] bg-[#f7f0e3] p-5">
+        <div className="mt-8 rounded-xl border border-[#eadfca] bg-[#f7f0e3] p-4 sm:mt-9 sm:p-5">
           <p className="text-sm font-bold text-[#58131d]">
             Booking Information
           </p>
 
           <p className="mt-1 text-xs leading-6 text-stone-600">
-            Daily poojas can be booked for any upcoming date. Special event poojas
-            are available on their configured event dates while active, and remain
-            available for normal booking after the event date passes. Each pooja
-            selection includes its own Nakshatra and booking date, and different
-            dates can be added to the same cart.
+            Daily poojas can be booked for any upcoming date. Special event
+            poojas are available on their configured event dates while active,
+            and remain available for normal booking after the event date passes.
+            Each pooja selection includes its own Nakshatra and booking date,
+            and different dates can be added to the same cart.
           </p>
         </div>
       </div>

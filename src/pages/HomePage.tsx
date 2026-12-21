@@ -195,7 +195,7 @@ export function HomePage({ onNavigate, onBookPooja }: HomePageProps) {
           <div
             className="absolute inset-0 bg-cover bg-center bg-no-repeat"
             style={{
-              backgroundImage: `url("${TEMPLE_IMAGES.homeHero}")`,
+              backgroundImage: `url("/assets/hero1.JPG")`,
             }}
           />
 
@@ -297,7 +297,7 @@ export function HomePage({ onNavigate, onBookPooja }: HomePageProps) {
             <div className="lg:col-span-6">
               <div className="overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container">
                 <img
-                  src={TEMPLE_IMAGES.kumbabhishegamHome}
+                  src="/assets/home1.JPG"
                   alt="Sri Ayyappa Kshetram Sanctum and Gopuram"
                   className="aspect-[4/3] w-full object-cover"
                   loading="lazy"

@@ -1,4 +1,3 @@
-
 import { FormEvent, useEffect, useState } from "react";
 import {
   AlertCircle,
@@ -17,10 +16,10 @@ import {
 } from "lucide-react";
 
 import type { InquiryRecord } from "../data/templeData";
-import { TEMPLE_IMAGES } from "../data/templeData";
 
-const API_URL =
-  import.meta.env.VITE_API_URL
+const API_URL = import.meta.env.VITE_API_URL;
+
+const HERO_COVER_IMAGE = "/assets/cover1.jpg";
 
 const TEMPLE_EMAIL = "sriayyappakshetram1973@gmail.com";
 const TEMPLE_PHONE = "+914423660000";
@@ -357,47 +356,36 @@ export function ContactUsPage() {
 
   return (
     <main className="w-full overflow-x-clip bg-surface text-on-surface">
-
       {/* HERO */}
-
-      <section className="relative flex min-h-[360px] items-center bg-primary pt-28 pb-16 sm:min-h-[420px] sm:pt-32 sm:pb-20">
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{
-            backgroundImage: `url('${TEMPLE_IMAGES.contactHero}')`,
-          }}
-          aria-hidden="true"
+      <section className="relative overflow-hidden bg-[#240B0A] pt-28 pb-14 text-white sm:pt-32 sm:pb-16">
+        <img
+          src={HERO_COVER_IMAGE}
+          alt="Sri Ayyappa Kshetram illuminated sanctum and Dwajasthambam"
+          className="absolute inset-0 h-full w-full object-cover object-[center_58%]"
         />
 
-        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 via-55% to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-black/25 sm:hidden" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#1E0807]/90 via-[#2D0D0B]/65 to-[#1E0807]/30" />
 
         <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-8 lg:px-12">
           <div className="max-w-2xl">
-
-            <h1 className="font-display-lg text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
+            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
               Contact Us
             </h1>
 
-            <p className="font-body-lg mt-4 max-w-xl text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)]">
+            <p className="mt-3 max-w-xl text-sm leading-7 text-white/85 sm:text-base">
               Reach out to the Sri Ayyappa Kshetram office for
               pooja inquiries, Annadanam sponsorships, darshan
               timings, or directions to the temple.
             </p>
-
           </div>
         </div>
       </section>
 
       {/* CONTACT DETAILS AND FORM */}
-
       <section className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-8 sm:py-20 lg:px-12">
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
-
           {/* CONTACT INFORMATION */}
-
           <div className="space-y-5 lg:col-span-5">
-
             <div>
               <p className="font-label-md uppercase text-secondary">
                 Sanctuary Details
@@ -414,7 +402,6 @@ export function ContactUsPage() {
             </div>
 
             {/* ADDRESS */}
-
             <div className="flex items-start gap-3.5 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-sm">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-container text-white">
                 <MapPin size={20} />
@@ -436,7 +423,6 @@ export function ContactUsPage() {
             </div>
 
             {/* PHONE */}
-
             <a
               href={`tel:${TEMPLE_PHONE}`}
               className="group flex items-start gap-3.5 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-secondary hover:shadow-md"
@@ -461,7 +447,6 @@ export function ContactUsPage() {
             </a>
 
             {/* EMAIL - SHOWN ONLY ONCE */}
-
             <a
               href={`mailto:${TEMPLE_EMAIL}`}
               className="group flex items-start gap-3.5 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-secondary hover:shadow-md"
@@ -486,7 +471,6 @@ export function ContactUsPage() {
             </a>
 
             {/* OFFICE HOURS */}
-
             <div className="rounded-2xl border border-outline-variant/60 bg-surface-container-low p-5 shadow-sm">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-secondary">
@@ -526,13 +510,10 @@ export function ContactUsPage() {
                 festival days.
               </p>
             </div>
-
           </div>
 
           {/* INQUIRY FORM */}
-
           <div className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-sm sm:p-8 lg:col-span-7">
-
             <div className="border-b border-outline-variant/50 pb-5">
               <p className="font-label-md uppercase text-secondary">
                 Write to Us
@@ -550,11 +531,8 @@ export function ContactUsPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-
               {/* NAME AND PHONE */}
-
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
                 <div>
                   <label className={labelClass} htmlFor="contact-name">
                     Full Name <span className="text-red-600">*</span>
@@ -608,13 +586,10 @@ export function ContactUsPage() {
                     {fieldError("phone")}
                   </div>
                 </div>
-
               </div>
 
               {/* EMAIL AND SUBJECT */}
-
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
                 <div>
                   <label className={labelClass} htmlFor="contact-email">
                     Email Address <span className="text-red-600">*</span>
@@ -677,11 +652,9 @@ export function ContactUsPage() {
                     {fieldError("subject")}
                   </div>
                 </div>
-
               </div>
 
               {/* MESSAGE */}
-
               <div>
                 <label className={labelClass} htmlFor="contact-message">
                   Message <span className="text-red-600">*</span>
@@ -723,7 +696,6 @@ export function ContactUsPage() {
               </div>
 
               {/* SUBMIT */}
-
               <div className="flex flex-col justify-between gap-4 border-t border-outline-variant/50 pt-5 sm:flex-row sm:items-center">
                 <span className="text-xs leading-5 text-on-surface-variant">
                   Our office typically responds within 24 hours.
@@ -747,7 +719,6 @@ export function ContactUsPage() {
               </div>
 
               {/* NOTIFICATION */}
-
               {notification && (
                 <div
                   role={notification.type === "error" ? "alert" : "status"}
@@ -794,7 +765,6 @@ export function ContactUsPage() {
               )}
 
               {/* SUCCESS CONFIRMATION */}
-
               {submittedRecord && (
                 <div
                   role="status"
@@ -827,24 +797,17 @@ export function ContactUsPage() {
                   </p>
                 </div>
               )}
-
             </form>
           </div>
-
         </div>
       </section>
 
       {/* LOCATION AND DIRECTIONS */}
-
       <section className="border-t border-outline-variant/50 bg-surface-container-lowest py-14 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
-
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
-
             {/* LOCATION INFORMATION */}
-
             <div className="space-y-5 lg:col-span-5">
-
               <div>
                 <p className="font-label-md uppercase text-secondary">
                   Pilgrim Transit
@@ -902,13 +865,10 @@ export function ContactUsPage() {
                   {TEMPLE_ADDRESS}
                 </p>
               </div>
-
             </div>
 
             {/* GOOGLE MAP */}
-
             <div className="relative h-[350px] w-full overflow-hidden rounded-2xl border border-outline-variant/60 bg-white shadow-lg sm:h-[420px] lg:col-span-7 lg:h-[480px]">
-
               <iframe
                 title="Sri Ayyappa Kshetram Google Maps Location"
                 src={GOOGLE_MAPS_EMBED_URL}
@@ -930,13 +890,10 @@ export function ContactUsPage() {
                 <MapPin size={17} />
                 Get Directions
               </a>
-
             </div>
-
           </div>
         </div>
       </section>
-
     </main>
   );
 }

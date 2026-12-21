@@ -7,18 +7,15 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-import { GalleryPhoto, TEMPLE_IMAGES } from "../data/templeData";
+import { GalleryPhoto } from "../data/templeData";
 import { SacredImage } from "../components/SacredImage";
 import { GalleryLightbox } from "../components/GalleryLightbox";
 
-const STRAPI_URL = (
-  import.meta.env.VITE_API_URL 
-).replace(/\/$/, "");
+const STRAPI_URL = (import.meta.env.VITE_API_URL).replace(/\/$/, "");
 
-const IMAGE_URL = 
-  "https://api.sriayyappakshetram.com"
+const IMAGE_URL = "https://api.sriayyappakshetram.com";
 
-
+const HERO_COVER_IMAGE = "/assets/cover1.jpg";
 
 interface StrapiImage {
   id: number;
@@ -76,14 +73,14 @@ export default function GalleryPage() {
 
       const response = await fetch(
         `${STRAPI_URL}/gallery-of-temples?${query.toString()}`,
-        { signal },
+        { signal }
       );
 
       const result: GalleryApiResponse = await response.json();
 
       if (!response.ok) {
         throw new Error(
-          (result as any)?.error?.message || "Failed to fetch temple gallery.",
+          (result as any)?.error?.message || "Failed to fetch temple gallery."
         );
       }
 
@@ -94,7 +91,7 @@ export default function GalleryPage() {
       console.error("Temple Gallery API Error:", err);
 
       setError(
-        err instanceof Error ? err.message : "Unable to load gallery photos.",
+        err instanceof Error ? err.message : "Unable to load gallery photos."
       );
     } finally {
       if (!signal?.aborted) {
@@ -136,46 +133,38 @@ export default function GalleryPage() {
                   ? "h-72 sm:h-88"
                   : "h-60 sm:h-64",
           };
-        }),
+        })
     );
   }, [galleries]);
 
   const visiblePhotos = useMemo(() => {
     if (activeCollection === "all") return allPhotos;
-    return allPhotos.filter((photo) => photo.homeFilterKey === activeCollection);
+    return allPhotos.filter(
+      (photo) => photo.homeFilterKey === activeCollection
+    );
   }, [allPhotos, activeCollection]);
 
   return (
     <main className="w-full overflow-x-clip bg-surface text-on-surface">
       {/* =====================================================
-          01. HERO SECTION
+        1. HERO SECTION
       ===================================================== */}
-      <section className="relative flex min-h-[360px] items-center bg-primary pt-28 pb-16 sm:min-h-[420px] sm:pt-32 sm:pb-20">
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{
-            backgroundImage: `url('${TEMPLE_IMAGES.galleryHero}')`,
-          }}
-          aria-hidden="true"
+      <section className="relative overflow-hidden bg-[#240B0A] pt-28 pb-14 text-white sm:pt-32 sm:pb-16">
+        <img
+          src={HERO_COVER_IMAGE}
+          alt="Sri Ayyappa Kshetram illuminated sanctum and Dwajasthambam"
+          className="absolute inset-0 h-full w-full object-cover object-[center_58%]"
         />
 
-        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 via-55% to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-black/25 sm:hidden" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#1E0807]/90 via-[#2D0D0B]/65 to-[#1E0807]/30" />
 
         <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-8 lg:px-12">
           <div className="max-w-2xl">
-            <div className="mb-5 inline-flex items-center gap-2.5 rounded-full bg-black/40 px-3.5 py-1.5 backdrop-blur-xs">
-              <span className="h-px w-5 bg-secondary-fixed-dim" />
-              <span className="font-label-md uppercase text-secondary-fixed-dim">
-                Est. 1973 &bull; K.K. Nagar, Chennai
-              </span>
-            </div>
-
-            <h1 className="font-display-lg text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
+            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
               Temple Gallery
             </h1>
 
-            <p className="font-body-lg mt-4 max-w-xl text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)]">
+            <p className="mt-3 max-w-xl text-sm leading-7 text-white/85 sm:text-base">
               A visual chronicle of devotion, traditional Kerala temple
               architecture, and annual festivals at Sri Ayyappa Kshetram, K.K.
               Nagar.
@@ -185,7 +174,7 @@ export default function GalleryPage() {
       </section>
 
       {/* =====================================================
-          02. GALLERY CONTENT
+        02. GALLERY CONTENT
       ===================================================== */}
       <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-8 sm:py-16 lg:px-12">
         {/* Heading */}

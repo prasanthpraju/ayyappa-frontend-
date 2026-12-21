@@ -211,7 +211,7 @@ export function MyProfilePage({
   const [highlightedOrder, setHighlightedOrder] = useState("");
   const [flippedOrders, setFlippedOrders] = useState<string[]>([]);
   const [activeSection, setActiveSection] = useState<
-    "profile" | "orders" | "donations"
+    "profile" | "orders" | "donations" | "security"
   >("profile");
 
   const [loading, setLoading] = useState(false);
@@ -221,6 +221,9 @@ export function MyProfilePage({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [emailNotRegistered, setEmailNotRegistered] = useState(false);
 
   const [loginForm, setLoginForm] = useState({
@@ -237,6 +240,14 @@ export function MyProfilePage({
   });
 
   const [forgotEmail, setForgotEmail] = useState("");
+
+  const [securityForgot, setSecurityForgot] = useState(false);
+
+  const [changePasswordForm, setChangePasswordForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
 
   const [resetForm, setResetForm] = useState({
     password: "",
@@ -344,6 +355,37 @@ export function MyProfilePage({
     setEmailNotRegistered(false);
   };
 
+  const renderToastNotification = () => {
+    if (!message && !error) return null;
+    const isError = Boolean(error);
+    return (
+      <div
+        role="alert"
+        aria-live="assertive"
+        className={`fixed right-4 top-24 z-[120] flex max-w-sm items-start gap-3 rounded-xl border px-4 py-3.5 text-sm shadow-xl transition-all ${
+          isError
+            ? "border-red-200 bg-red-50 text-red-800"
+            : "border-emerald-200 bg-emerald-50 text-emerald-900"
+        }`}
+      >
+        {isError ? (
+          <XCircle size={18} className="mt-0.5 shrink-0 text-red-600" />
+        ) : (
+          <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600" />
+        )}
+        <p className="flex-1 leading-5">{error || message}</p>
+        <button
+          type="button"
+          onClick={clearMessages}
+          aria-label="Close notification"
+          className="shrink-0 cursor-pointer rounded-md p-0.5 opacity-70 hover:opacity-100"
+        >
+          <X size={15} />
+        </button>
+      </div>
+    );
+  };
+
   const handleLogin = async (event: FormEvent) => {
     event.preventDefault();
     clearMessages();
@@ -398,6 +440,8 @@ export function MyProfilePage({
       ) {
         sessionStorage.removeItem("sak_auth_return_to");
         window.location.hash = returnTo;
+      } else if (!modal) {
+        window.location.hash = "#home";
       }
     } catch (err) {
       const errorMessage =
@@ -461,21 +505,47 @@ export function MyProfilePage({
   const handleForgotPassword = async (event: FormEvent) => {
     event.preventDefault();
     clearMessages();
+
+    const email = forgotEmail.trim().toLowerCase();
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+
     setLoading(true);
 
     try {
+      // Only registered customer accounts are allowed to request a reset link.
+      // If the email is not registered, do not call the forgot-password API
+      // and do not send any email.
+      const accountExists = await checkCustomerEmail(email);
+
+      if (!accountExists) {
+        setEmailNotRegistered(true);
+        setError(
+          "This email is not registered with Sri Ayyappa Kshetram. No password reset email was sent. Please check your email or create a new devotee account.",
+        );
+        return;
+      }
+
       const result = await apiRequest<{
         success: boolean;
         message: string;
       }>("/customers/forgot-password", {
         method: "POST",
-        body: JSON.stringify({ email: forgotEmail }),
+        body: JSON.stringify({ email }),
       });
 
-      setMessage(result.message);
+      setMessage(
+        result.message ||
+          "Password reset link sent successfully. Please check your registered email inbox.",
+      );
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to send reset email",
+        err instanceof Error
+          ? err.message
+          : "Unable to verify your email or send the reset link. Please try again.",
       );
     } finally {
       setLoading(false);
@@ -523,6 +593,51 @@ export function MyProfilePage({
       setMessage(result.message);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Password reset failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChangePassword = async (event: FormEvent) => {
+    event.preventDefault();
+    clearMessages();
+
+    const { currentPassword, newPassword, confirmPassword } = changePasswordForm;
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setError("Please complete all password fields.");
+      return;
+    }
+    if (newPassword.length < 8) {
+      setError("New password must contain at least 8 characters.");
+      return;
+    }
+    if (currentPassword === newPassword) {
+      setError("Current password and new password cannot be the same. Please choose a different password.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError("New password and confirm password do not match. Please try again.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await apiRequest<{ success: boolean; message: string }>(
+        "/customers/change-password",
+        {
+          method: "POST",
+          body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
+        },
+      );
+
+      setChangePasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      setShowCurrentPassword(false);
+      setShowNewPassword(false);
+      setShowConfirmPassword(false);
+      setMessage("Password changed successfully.");
+      setError("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to change password.");
     } finally {
       setLoading(false);
     }
@@ -689,6 +804,7 @@ export function MyProfilePage({
   if (customer) {
     return (
       <main className="min-h-screen bg-surface pt-24 pb-16 sm:pt-28">
+        {renderToastNotification()}
         <div className="mx-auto max-w-6xl px-4 sm:px-8 lg:px-12">
           <div className="border-b border-outline-variant/60 pb-6">
             <p className="font-label-md uppercase text-secondary">
@@ -792,6 +908,23 @@ export function MyProfilePage({
                 <button
                   type="button"
                   onClick={() => {
+                    setActiveSection("security");
+                    setEditing(false);
+                    clearMessages();
+                  }}
+                  className={`flex w-full cursor-pointer items-center gap-3 rounded-lg px-3.5 py-2.5 text-left text-sm font-semibold transition-colors ${
+                    activeSection === "security"
+                      ? "bg-surface-container text-primary"
+                      : "text-on-surface-variant hover:bg-surface-container-low hover:text-primary"
+                  }`}
+                >
+                  <ShieldCheck size={16} />
+                  Password & Security
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
                     setActiveSection("profile");
                     setProfileForm({
                       fullName: customer.fullName || "",
@@ -840,25 +973,7 @@ export function MyProfilePage({
                       </p>
                     </div>
 
-                    {!editing && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProfileForm({
-                            fullName: customer.fullName || "",
-                            email: customer.email || "",
-                            phoneNumber: customer.phoneNumber || "",
-                            address: customer.address || "",
-                          });
-                          setEditing(true);
-                          clearMessages();
-                        }}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-outline-variant px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:border-secondary-fixed-dim hover:bg-surface-container-low"
-                      >
-                        <Pencil size={14} />
-                        Edit
-                      </button>
-                    )}
+                     
                   </div>
 
                   {editing ? (
@@ -973,6 +1088,138 @@ export function MyProfilePage({
                     </div>
                   )}
                 </div>
+              )}
+
+              {activeSection === "security" && (
+                <section className="overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest">
+                  <div className="border-b border-outline-variant/50 bg-[#fffaf0] px-6 py-6 sm:px-8">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#f3e8d8] text-primary">
+                        <ShieldCheck size={21} />
+                      </div>
+                      <div>
+                        <h2 className="text-xl font-bold text-primary">Password & Security</h2>
+                        <p className="mt-1 text-xs text-on-surface-variant">Manage your account password and keep your devotee account secure.</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="p-6 sm:p-8">
+                    <div className="mb-6 rounded-xl border border-outline-variant/50 bg-surface-container-low p-4">
+                      <p className="text-xs font-bold uppercase tracking-wider text-primary">Account information</p>
+                      <p className="mt-2 text-sm font-semibold text-on-surface">{customer.email}</p>
+                      <p className="mt-1 text-xs leading-5 text-on-surface-variant">Your current password is never displayed. We verify it securely on the server before accepting a new password.</p>
+                    </div>
+                    {securityForgot ? (
+                      <form onSubmit={handleForgotPassword} className="max-w-xl space-y-5">
+                        <div>
+                          <h3 className="text-base font-bold text-primary">Reset your password</h3>
+                          <p className="mt-1 text-xs leading-5 text-on-surface-variant">We will send a secure reset link to your registered email address.</p>
+                        </div>
+                        <div>
+                          <label className={labelClass}>Registered Email Address</label>
+                          <input type="email" value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} required placeholder="Enter your registered email" className={inputClass} />
+                        </div>
+                        <div className="flex flex-wrap gap-3">
+                          <button type="submit" disabled={loading} className={`${primaryButton} sm:flex-1`}>{loading ? "Sending reset link..." : "Send Reset Link"}</button>
+                          <button type="button" onClick={() => { setSecurityForgot(false); clearMessages(); }} className="rounded-lg border border-outline-variant px-5 py-3 text-sm font-semibold text-primary hover:bg-surface-container-low">Back</button>
+                        </div>
+                      </form>
+                    ) : (
+                    <form onSubmit={handleChangePassword} className="max-w-xl space-y-5">
+                      <div>
+                        <label className={labelClass}>Current Password</label>
+                        <div className="relative">
+                          <Lock
+                            size={16}
+                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-secondary"
+                          />
+                          <input
+                            type={showCurrentPassword ? "text" : "password"}
+                            autoComplete="current-password"
+                            value={changePasswordForm.currentPassword}
+                            onChange={(e) => setChangePasswordForm((p) => ({ ...p, currentPassword: e.target.value }))}
+                            required
+                            placeholder="Enter your current password"
+                            className={`${inputClass} pr-11`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowCurrentPassword((prev) => !prev)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer p-1 text-on-surface-variant hover:text-primary"
+                            aria-label={showCurrentPassword ? "Hide current password" : "Show current password"}
+                          >
+                            {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                          </button>
+                        </div>
+                      </div>
+                      <div>
+                        <label className={labelClass}>New Password</label>
+                        <div className="relative">
+                          <Lock
+                            size={16}
+                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-secondary"
+                          />
+                          <input
+                            type={showNewPassword ? "text" : "password"}
+                            autoComplete="new-password"
+                            minLength={8}
+                            value={changePasswordForm.newPassword}
+                            onChange={(e) => setChangePasswordForm((p) => ({ ...p, newPassword: e.target.value }))}
+                            required
+                            placeholder="At least 8 characters"
+                            className={`${inputClass} pr-11`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowNewPassword((prev) => !prev)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer p-1 text-on-surface-variant hover:text-primary"
+                            aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                          >
+                            {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                          </button>
+                        </div>
+                      </div>
+                      <div>
+                        <label className={labelClass}>Confirm New Password</label>
+                        <div className="relative">
+                          <Lock
+                            size={16}
+                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-secondary"
+                          />
+                          <input
+                            type={showConfirmPassword ? "text" : "password"}
+                            autoComplete="new-password"
+                            minLength={8}
+                            value={changePasswordForm.confirmPassword}
+                            onChange={(e) => setChangePasswordForm((p) => ({ ...p, confirmPassword: e.target.value }))}
+                            required
+                            placeholder="Re-enter your new password"
+                            className={`${inputClass} pr-11`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowConfirmPassword((prev) => !prev)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer p-1 text-on-surface-variant hover:text-primary"
+                            aria-label={showConfirmPassword ? "Hide confirm new password" : "Show confirm new password"}
+                          >
+                            {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                          </button>
+                        </div>
+                      </div>
+                      <div className="flex flex-col gap-3 border-t border-outline-variant/50 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                        <button type="button" onClick={() => { setForgotEmail(customer.email); setSecurityForgot(true); clearMessages(); }} className="cursor-pointer text-left text-sm font-semibold text-primary underline-offset-4 hover:underline">Forgot your password?</button>
+                        <button type="submit" disabled={loading} className={`${primaryButton} sm:w-auto sm:min-w-48`}>
+                          {loading ? "Updating password..." : "Change Password"}
+                        </button>
+                      </div>
+                    </form>
+                    )}
+                    <div className="mt-7 flex gap-3 rounded-xl border border-[#eadfce] bg-[#fffaf0] p-4">
+                      <Lock size={18} className="mt-0.5 shrink-0 text-[#8b682d]" />
+                      <p className="text-xs leading-5 text-on-surface-variant">For your protection, your existing password must be correct. After a successful change, you will remain signed in to your account.</p>
+                    </div>
+                  </div>
+                </section>
               )}
 
               {/* CUSTOMER ORDERS */}
@@ -1459,6 +1706,7 @@ export function MyProfilePage({
         if (modal && event.target === event.currentTarget) onClose?.();
       }}
     >
+      {renderToastNotification()}
       <div
         role={modal ? "dialog" : undefined}
         aria-modal={modal ? true : undefined}
@@ -1574,6 +1822,8 @@ export function MyProfilePage({
                   type="button"
                   onClick={() => {
                     clearMessages();
+                    // Carry the email entered on the login form into Forgot Password.
+                    setForgotEmail(loginForm.email.trim().toLowerCase());
                     setView("forgot");
                   }}
                   className="cursor-pointer text-xs font-semibold text-secondary hover:text-primary"

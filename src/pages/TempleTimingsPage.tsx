@@ -1,65 +1,39 @@
-import { useState } from "react";
 import {
-  Check,
   Clock3,
-  Copy,
   Info,
   MapPin,
-  Megaphone,
   Moon,
-  Phone,
   Sunrise,
 } from "lucide-react";
 
-import {
-  EVENING_TIMINGS,
-  MORNING_TIMINGS,
-  TEMPLE_IMAGES,
-} from "../data/templeData";
-import { SacredImage } from "../components/SacredImage";
 
 const HERO_COVER_IMAGE = "/assets/cover1.jpg";
 
-const SEASONAL_HIGHLIGHTS = [
-  {
-    badge: "Nov – Jan",
-    badgeClass: "bg-tertiary text-on-tertiary",
-    title: "Mandala-Makaravilakku Season",
-    desc: "Extended darshan hours, special Neyyabhishekam, and evening Deeparadhana observances throughout the sacred 41-day Mandala-Makaravilakku period.",
-    image: TEMPLE_IMAGES.timingsMandala,
-  },
-  {
-    badge: "Monthly",
-    badgeClass: "bg-secondary-container text-on-secondary-container",
-    title: "Monthly Malayalam Masam Poojas",
-    desc: "Special rituals held on the first day of every Malayalam month (Masapirappu), alongside auspicious observances such as Vishu, Karkidakam, and Chingam.",
-    image: TEMPLE_IMAGES.timingsMasam,
-  },
-  {
-    badge: "Annual Festival",
-    badgeClass: "bg-primary-container text-white",
-    title: "Thiru Uthsavam",
-    desc: "The annual temple festival featuring Kodiyettam (flag hoisting), traditional percussion, Utsava Bali, and the sacred Aarattu procession.",
-    image: TEMPLE_IMAGES.timingsUthsavam,
-  },
+const MORNING_TIMINGS = [
+  { time: "5:30 AM", label: "Nada Open" },
+  { time: "5:45 AM", label: "Abhishekam" },
+  { time: "6:15 AM", label: "Ganapathi Homam" },
+  { time: "7:00 AM", label: "Usha Pooja" },
+  { time: "9:45 AM", label: "Ucha Pooja" },
+  { time: "10:00 AM", label: "Nada Close" },
 ];
 
+const EVENING_TIMINGS = [
+  { time: "5:30 PM", label: "Nada Open" },
+  { time: "6:15 PM", label: "Deeparadhanai" },
+  { time: "7:45 PM", label: "Athazha Pooja" },
+  { time: "8:00 PM", label: "Harivarasanam" },
+  { time: "8:15 PM", label: "Nada Close" },
+];
+
+const GOOGLE_MAPS_URL =
+  "https://www.google.com/maps/search/?api=1&query=26Q4%2BFCM%2C+Doctor+Natesan+Salai%2C+CPWD+Staff+Quarters%2C+Kalinga+Colony%2C+Ashok+Nagar%2C+Chennai+600078";
+
+const GOOGLE_MAPS_EMBED_URL =
+  "https://www.google.com/maps?q=26Q4%2BFCM%2C+Doctor+Natesan+Salai%2C+CPWD+Staff+Quarters%2C+Kalinga+Colony%2C+Ashok+Nagar%2C+Chennai+600078&output=embed";
+
+
 export function TempleTimingsPage() {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopyPhone = async () => {
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText("+91 44 2366 0000");
-      }
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
   return (
     <main className="w-full overflow-x-clip bg-surface text-on-surface">
       {/* =====================================================
@@ -177,36 +151,6 @@ export function TempleTimingsPage() {
               </div>
             </div>
 
-            {/* Helpline Bar */}
-            <div className="flex flex-col justify-between gap-4 rounded-xl border border-outline-variant/50 bg-surface-container-low p-4 sm:flex-row sm:items-center sm:p-5">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-secondary">
-                  Temple Office Helpline
-                </p>
-                <p className="mt-0.5 text-lg font-bold tabular-nums text-primary">
-                  +91 44 2366 0000
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <a
-                  href="tel:+914423660000"
-                  className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary-container px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-primary sm:text-sm"
-                >
-                  <Phone size={15} />
-                  <span>Call Office</span>
-                </a>
-
-                <button
-                  type="button"
-                  onClick={handleCopyPhone}
-                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-outline-variant bg-white px-4 py-2.5 text-xs font-semibold text-primary transition-colors hover:bg-surface-container sm:text-sm"
-                >
-                  {copied ? <Check size={15} /> : <Copy size={15} />}
-                  <span>{copied ? "Copied" : "Copy"}</span>
-                </button>
-              </div>
-            </div>
           </div>
 
           {/* RIGHT: LOCATION CARD */}
@@ -230,12 +174,26 @@ export function TempleTimingsPage() {
               </p>
             </div>
 
-            <div
-              className="h-56 w-full rounded-xl border border-outline-variant/50 bg-cover bg-center"
-              style={{ backgroundImage: `url('${TEMPLE_IMAGES.timingsMap}')` }}
-              role="img"
-              aria-label="Map location of C.P.W.D Quarters, K.K. Nagar, Chennai"
-            />
+            <div className="h-64 w-full overflow-hidden rounded-xl border border-outline-variant/50 bg-surface">
+              <iframe
+                title="Sri Ayyappa Kshetram Google Maps location"
+                src={GOOGLE_MAPS_EMBED_URL}
+                className="h-full w-full"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+              />
+            </div>
+
+            <a
+              href={GOOGLE_MAPS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary-container px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary"
+            >
+              <MapPin size={16} />
+              Get Directions on Google Maps
+            </a>
 
             <div className="flex items-start gap-2.5 rounded-lg border border-outline-variant/40 bg-surface p-3.5 text-xs leading-5 text-on-surface-variant">
               <Info size={16} className="mt-0.5 shrink-0 text-secondary" />
@@ -248,67 +206,7 @@ export function TempleTimingsPage() {
         </div>
       </section>
 
-      {/* =====================================================
-03. SEASONAL & FESTIVAL SCHEDULE HIGHLIGHTS
-      ===================================================== */}
-      <section className="border-t border-outline-variant/50 bg-surface-container-lowest py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <div className="max-w-2xl">
-              <p className="font-label-md uppercase text-secondary">
-                Annual &amp; Monthly Observances
-              </p>
-              <h2 className="font-headline-lg mt-2 text-primary">
-                Seasonal &amp; Festival Schedule Highlights
-              </h2>
-            </div>
 
-            <p className="font-body-sm max-w-md text-on-surface-variant">
-              Exact timings for seasonal poojas, processions, and extended
-              darshan hours are announced at the temple notice board.
-            </p>
-          </div>
-
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {SEASONAL_HIGHLIGHTS.map((card) => (
-              <article
-                key={card.title}
-                className="flex flex-col overflow-hidden rounded-xl border border-outline-variant/60 bg-surface transition-all hover:border-secondary-fixed-dim hover:shadow-sm"
-              >
-                <div className="relative h-52 w-full overflow-hidden bg-surface-container">
-                  <SacredImage
-                    src={card.image}
-                    alt={card.title}
-                    className="h-full w-full object-cover"
-                    fallbackTitle={card.title}
-                  />
-                  <span
-                    className={`absolute left-4 top-4 rounded-md px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider ${card.badgeClass}`}
-                  >
-                    {card.badge}
-                  </span>
-                </div>
-
-                <div className="flex flex-1 flex-col justify-between gap-5 p-5 sm:p-6">
-                  <div>
-                    <h3 className="font-title-lg text-primary">{card.title}</h3>
-                    <p className="font-body-sm mt-2 text-on-surface-variant">
-                      {card.desc}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 border-t border-outline-variant/50 pt-4 text-xs text-on-surface-variant">
-                    <Megaphone size={15} className="shrink-0 text-secondary" />
-                    <span>
-                      Exact timings announced at the temple notice board
-                    </span>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
     </main>
   );
 }

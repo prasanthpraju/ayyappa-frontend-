@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
   Menu,
@@ -10,7 +9,6 @@ import {
 
 import type { PageRoute } from "../data/templeData";
 import { TEMPLE_IMAGES } from "../data/templeData";
-import { SacredImage } from "./SacredImage";
 
 interface HeaderProps {
   currentPage: PageRoute;
@@ -60,9 +58,7 @@ function CartButton({
     <button
       type="button"
       onClick={onClick}
-      aria-label={`Open Booking Cart${
-        hasItems ? `, ${bookingCount} items` : ""
-      }`}
+      aria-label={`Open Booking Cart${hasItems ? `, ${bookingCount} items` : ""}`}
       title="Booking Cart"
       className={`
         relative flex shrink-0 cursor-pointer items-center justify-center
@@ -122,7 +118,6 @@ export function Header({
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-[#E5DAC6] bg-white/95 shadow-[0_2px_16px_rgba(57,8,13,0.05)] backdrop-blur-md">
-
       {/* MAIN HEADER */}
       <div
         className="
@@ -146,16 +141,19 @@ export function Header({
         >
           <div
             className="
-              flex h-9 w-9 shrink-0 items-center justify-center
+              flex h-10 w-10 shrink-0 items-center justify-center
               overflow-hidden rounded-full border border-[#E5DAC6] bg-white
-              sm:h-11 sm:w-11 lg:h-12 lg:w-12
+              sm:h-12 sm:w-12 lg:h-14 lg:w-14
             "
           >
-            <SacredImage
+            <img
               src={TEMPLE_IMAGES.logo}
               alt="Sri Ayyappa Kshetram Logo"
-              className="h-full w-full scale-[1.03] object-cover"
-              fallbackTitle="SAK"
+              className="h-full w-full object-contain p-0.5"
+              loading="eager"
+              onError={(event) => {
+                event.currentTarget.style.display = "none";
+              }}
             />
           </div>
 
@@ -363,11 +361,13 @@ export function Header({
                   Booking Cart
 
                   {bookingCount > 0 && (
-                    <span className="
-                      flex h-[18px] min-w-[18px] items-center
-                      justify-center rounded-full bg-[#E9B949]
-                      px-1 text-[10px] font-bold text-[#39080D]
-                    ">
+                    <span
+                      className="
+                        flex h-[18px] min-w-[18px] items-center
+                        justify-center rounded-full bg-[#E9B949]
+                        px-1 text-[10px] font-bold text-[#39080D]
+                      "
+                    >
                       {bookingCount > 99 ? "99+" : bookingCount}
                     </span>
                   )}
