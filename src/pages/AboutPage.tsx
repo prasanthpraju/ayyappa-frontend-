@@ -185,19 +185,19 @@ export function AboutPage(_props: AboutPageProps) {
 
   return (
     <main className="w-full overflow-x-clip bg-[#FBF9F4] text-[#342A25]">
-      {/* COMPACT FULL-BLEED HERO */}
-      <section className="relative isolate flex min-h-[260px] items-center overflow-hidden bg-[#240B0A] pb-18 pt-14 sm:min-h-[300px] sm:pb-22 sm:pt-16 lg:min-h-[340px]">
+      {/* COMPACT FULL-BLEED HERO (Fixed navbar offset + mobile responsive) */}
+      <section className="relative isolate flex min-h-[300px] items-center overflow-hidden bg-[#240B0A] pb-20 pt-28 sm:min-h-[340px] sm:pb-24 sm:pt-32 lg:min-h-[380px] lg:pt-36">
         <img
           src={HERO_COVER_IMAGE}
           alt="Sri Ayyappa Kshetram illuminated sanctum and Dwajasthambam"
           className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_58%]"
         />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#1E0807]/90 via-[#2D0D0B]/65 to-[#1E0807]/30" />
-        <div className="absolute inset-x-0 bottom-0 -z-10 h-20 bg-gradient-to-t from-[#1E0807]/55 to-transparent" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#1E0807]/90 via-[#2D0D0B]/70 to-[#1E0807]/35" />
+        <div className="absolute inset-x-0 bottom-0 -z-10 h-20 bg-gradient-to-t from-[#1E0807]/60 to-transparent" />
 
         <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-12">
           <div className="max-w-2xl">
-            <h1 className="text-3xl font-bold leading-[1.12] tracking-tight text-white sm:text-4xl lg:text-5xl">
+            <h1 className="text-3xl font-bold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-5xl">
               The History of
               <span className="mt-1 block text-[#EBC87D]">
                 Sri Ayyappa Kshetram
@@ -215,11 +215,15 @@ export function AboutPage(_props: AboutPageProps) {
 
       {/* STATS BAR */}
       <section className="relative z-10 mx-auto -mt-10 w-full max-w-7xl px-4 sm:-mt-12 sm:px-6 lg:px-12">
-        <div className="grid grid-cols-2 divide-x divide-y divide-[#E9DFC9] overflow-hidden rounded-2xl border border-[#E9DFC9] bg-white shadow-[0_12px_32px_rgba(64,30,17,0.08)] sm:divide-y-0 lg:grid-cols-4">
-          {KEY_STATS.map((stat) => (
+        <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-[#E9DFC9] bg-white shadow-[0_12px_32px_rgba(64,30,17,0.08)] lg:grid-cols-4">
+          {KEY_STATS.map((stat, index) => (
             <div
               key={stat.value}
-              className="flex flex-col justify-center p-4 sm:p-5 lg:p-6"
+              className={`flex flex-col justify-center p-4 sm:p-5 lg:p-6 ${
+                index % 2 === 1 ? "border-l border-[#E9DFC9]" : ""
+              } ${index >= 2 ? "border-t border-[#E9DFC9] lg:border-t-0" : ""} ${
+                index === 2 ? "lg:border-l lg:border-[#E9DFC9]" : ""
+              }`}
             >
               <p className="text-xl font-bold tracking-tight text-[#681018] sm:text-2xl lg:text-3xl">
                 {stat.value}
@@ -232,8 +236,8 @@ export function AboutPage(_props: AboutPageProps) {
         </div>
       </section>
 
-      {/* COMPACT HISTORICAL PHOTOGRAPHS (Smaller sizing, balanced layout) */}
-      <section id="photographs" className="scroll-mt-20 py-12 sm:py-16">
+      {/* COMPACT HISTORICAL PHOTOGRAPHS */}
+      <section id="photographs" className="scroll-mt-24 py-12 sm:py-16">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-xl text-center">
             <h2 className="text-2xl font-bold leading-tight text-[#4A0D12] sm:text-3xl">
@@ -247,7 +251,7 @@ export function AboutPage(_props: AboutPageProps) {
           </div>
 
           <div className="mt-8 space-y-3 sm:mt-10 sm:space-y-4">
-            {/* Portrait Row (3 compact tiles) */}
+            {/* Portrait Row */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
               {PORTRAIT_PHOTOS.map((photo, index) => (
                 <button
@@ -272,7 +276,7 @@ export function AboutPage(_props: AboutPageProps) {
               ))}
             </div>
 
-            {/* Landscape Row (2 compact tiles) */}
+            {/* Landscape Row */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
               {LANDSCAPE_PHOTOS.map((photo) => (
                 <button
@@ -301,7 +305,7 @@ export function AboutPage(_props: AboutPageProps) {
       {/* CHRONOLOGICAL MILESTONES */}
       <section
         id="history"
-        className="scroll-mt-20 border-y border-[#E9DFC9] bg-white py-12 sm:py-16 lg:py-20"
+        className="scroll-mt-24 border-y border-[#E9DFC9] bg-white py-12 sm:py-16 lg:py-20"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-12">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
@@ -369,7 +373,7 @@ export function AboutPage(_props: AboutPageProps) {
       {/* SACRED ARCHITECTURE */}
       <section
         id="architecture"
-        className="scroll-mt-20 mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-12 lg:py-20"
+        className="scroll-mt-24 mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-12 lg:py-20"
       >
         <div className="flex flex-col justify-between gap-4 sm:gap-6 lg:flex-row lg:items-end">
           <div className="max-w-3xl">

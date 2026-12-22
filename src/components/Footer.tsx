@@ -1,4 +1,3 @@
-
 import { Clock3, Mail, MapPin, Phone } from "lucide-react";
 
 import type { PageRoute } from "../data/templeData";
@@ -28,7 +27,6 @@ export function Footer({ onNavigate }: FooterProps) {
     <footer className="w-full border-t border-secondary-fixed-dim/30 bg-primary text-on-primary">
       <div className="mx-auto max-w-7xl px-4 pt-10 pb-6 sm:px-8 lg:px-12">
         <div className="grid grid-cols-1 gap-8 border-b border-white/15 pb-8 sm:grid-cols-2 lg:grid-cols-12">
-
           {/* BRAND & CONTACT */}
           <div className="flex flex-col gap-3.5 lg:col-span-4">
             <button
@@ -62,8 +60,8 @@ export function Footer({ onNavigate }: FooterProps) {
                   <strong className="font-semibold text-white">
                     C.P.W.D Quarters
                   </strong>
-                  , Kamaraj Salai, K.K. Nagar,
-                  Chennai – 600078, Tamil Nadu, India.
+                  , Kamaraj Salai, K.K. Nagar, Chennai – 600078, Tamil Nadu,
+                  India.
                 </span>
               </div>
 
@@ -159,13 +157,24 @@ export function Footer({ onNavigate }: FooterProps) {
         {/* COPYRIGHT */}
         <div className="flex flex-col items-center justify-between gap-2 pt-5 text-center text-xs text-white/65 sm:flex-row sm:text-left">
           <span>
-            &copy; 1973–2026 Sri Ayyappa Kshetram, Chennai.
-            All rights reserved.
+            &copy; 1973–2026 Sri Ayyappa Kshetram, Chennai. All rights reserved.
           </span>
 
-          <span className="font-semibold text-secondary-fixed-dim">
-            Established 1973
-          </span>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:justify-end">
+            
+            
+            <span>
+              Developed by{" "}
+              <a
+                href="https://www.jgntechnologies.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-secondary-fixed-dim underline-offset-4 transition-colors hover:text-white hover:underline"
+              >
+                JGN Technologies
+              </a>
+            </span>
+          </div>
         </div>
       </div>
     </footer>
