@@ -10,47 +10,51 @@ interface AdministrationPageProps {
   onNavigate?: (page: PageRoute) => void;
 }
 
-interface GalleryMember {
-  id: number | string;
+interface StrapiImage {
+  id: number;
   documentId?: string;
-  name: string;
-  designation?: string;
-  position: number;
-  picture: any;
-}
-
-interface GalleryResponse {
-  data: any[];
-  meta?: {
-    pagination?: {
-      total: number;
-    };
+  url: string;
+  alternativeText?: string | null;
+  formats?: {
+    thumbnail?: { url?: string };
+    small?: { url?: string };
+    medium?: { url?: string };
+    large?: { url?: string };
   };
 }
 
-const getImageUrl = (picture: any): string | null => {
-  if (!picture) return null;
+interface GalleryEntry {
+  id: number;
+  documentId: string;
+  picture: StrapiImage[] | null;
+}
 
-  let media = picture;
+interface GalleryResponse {
+  data: GalleryEntry[];
+}
 
-  if (media?.data !== undefined) {
-    media = media.data;
+// =====================================================
+// STRAPI ORIGIN (Always strips /api if present)
+// =====================================================
+
+const getStrapiOrigin = (): string => {
+  try {
+    return new URL(STRAPI_URL || "http://localhost:1337").origin;
+  } catch {
+    return "http://localhost:1337";
   }
+};
 
-  if (Array.isArray(media)) {
-    media = media[0];
-  }
+const STRAPI_ORIGIN = getStrapiOrigin();
 
+const getImageUrl = (media?: StrapiImage | null): string | null => {
   if (!media) return null;
 
-  if (media.attributes) {
-    media = media.attributes;
-  }
-
   const url =
-    media.formats?.large?.url ||
     media.formats?.medium?.url ||
     media.formats?.small?.url ||
+    media.formats?.large?.url ||
+    media.formats?.thumbnail?.url ||
     media.url;
 
   if (!url) return null;
@@ -59,47 +63,53 @@ const getImageUrl = (picture: any): string | null => {
     return url;
   }
 
-  return `${STRAPI_URL.replace(/\/$/, "")}/${url.replace(/^\//, "")}`;
-};
-
-const normalizeMember = (item: any): GalleryMember => {
-  const attributes = item.attributes || item;
-
-  return {
-    id: item.id ?? item.documentId,
-    documentId: item.documentId,
-    name: String(attributes.name || "").trim(),
-    designation: String(attributes.designation || "").trim(),
-    position: Number(attributes.position ?? 0),
-    picture: attributes.picture ?? null,
-  };
+  return `${STRAPI_ORIGIN}/${url.replace(/^\/+/, "")}`;
 };
 
 export function AdministrationPage({
   onNavigate: _onNavigate,
 }: AdministrationPageProps) {
-  const [members, setMembers] = useState<GalleryMember[]>([]);
+  const [images, setImages] = useState<{ id: string; url: string; alt: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchAdministration = useCallback(async () => {
+  const fetchAdministration = useCallback(async (signal?: AbortSignal) => {
     try {
       setLoading(true);
       setError(null);
 
-      // Administration uses the Gallery collection (/galleries).
-      // This is separate from the /gallery-of-temples collection.
       const response = await api.get<GalleryResponse>(
-        "/galleries?populate=picture&pagination[pageSize]=100",
+        "/galleries?populate=*&pagination[page]=1&pagination[pageSize]=100",
+        { signal },
       );
 
-      const formattedMembers = (response.data.data || [])
-        .map(normalizeMember)
-        .filter((member) => member.name.length > 0)
-        .sort((a, b) => a.position - b.position);
+      const entries = Array.isArray(response.data?.data) ? response.data.data : [];
 
-      setMembers(formattedMembers);
+      const extractedImages = entries.flatMap((entry) => {
+        const pics = Array.isArray(entry.picture) ? entry.picture : [];
+        return pics
+          .map((pic) => {
+            const url = getImageUrl(pic);
+            if (!url) return null;
+            return {
+              id: `${entry.documentId}-${pic.documentId || pic.id}`,
+              url,
+              alt: pic.alternativeText || "Administration Member",
+            };
+          })
+          .filter((item): item is { id: string; url: string; alt: string } => item !== null);
+      });
+
+      setImages(extractedImages);
     } catch (err: any) {
+      if (
+        err?.name === "CanceledError" ||
+        err?.name === "AbortError" ||
+        err?.code === "ERR_CANCELED"
+      ) {
+        return;
+      }
+
       console.error("Administration API Error:", err);
 
       if (err.response?.status === 403) {
@@ -114,39 +124,41 @@ export function AdministrationPage({
         setError(
           err.response?.data?.error?.message ||
             err.message ||
-            "Unable to load administration members.",
+            "Unable to load administration photos.",
         );
       }
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    void fetchAdministration();
+    const controller = new AbortController();
+    void fetchAdministration(controller.signal);
+
+    return () => {
+      controller.abort();
+    };
   }, [fetchAdministration]);
 
   return (
     <main className="w-full overflow-x-clip bg-surface text-on-surface">
-      {/* =====================================================
-        1. HERO BANNER
-      ===================================================== */}
-      <section className="relative overflow-hidden bg-[#240B0A] pt-28 pb-14 text-white sm:pt-32 sm:pb-16">
+      {/* HERO BANNER */}
+      <section className="relative overflow-hidden bg-[#240B0A] pt-28 pb-12 text-white sm:pt-32 sm:pb-16">
         <img
           src={HERO_COVER_IMAGE}
           alt="Sri Ayyappa Kshetram illuminated sanctum and Dwajasthambam"
           className="absolute inset-0 h-full w-full object-cover object-[center_58%]"
         />
-
         <div className="absolute inset-0 bg-gradient-to-r from-[#1E0807]/90 via-[#2D0D0B]/65 to-[#1E0807]/30" />
-
         <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-8 lg:px-12">
           <div className="max-w-2xl">
             <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
               Temple Administration
             </h1>
-
-            <p className="mt-3 max-w-xl text-sm leading-7 text-white/85 sm:text-base">
+            <p className="mt-3 max-w-xl text-sm leading-6 text-white/85 sm:text-base sm:leading-7">
               Stewardship, governance, and community service guiding Sri Ayyappa
               Kshetram.
             </p>
@@ -154,15 +166,13 @@ export function AdministrationPage({
         </div>
       </section>
 
-      {/* =====================================================
-        02. ADMINISTRATION MEMBERS
-      ===================================================== */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-8 sm:py-20 lg:px-12">
-        <div className="border-b border-outline-variant/60 pb-6">
+      {/* ADMINISTRATION PHOTOS */}
+      <section className="mx-auto w-full max-w-7xl px-3 py-10 sm:px-8 sm:py-20 lg:px-12">
+        <div className="border-b border-outline-variant/60 pb-5 sm:pb-6">
           <p className="font-label-md uppercase text-secondary">
             Temple Management
           </p>
-          <h2 className="font-headline-lg mt-2 text-primary">
+          <h2 className="font-headline-lg mt-1.5 text-primary sm:mt-2">
             Our Administration
           </h2>
           <p className="font-body-sm mt-1.5 max-w-2xl text-on-surface-variant">
@@ -171,30 +181,26 @@ export function AdministrationPage({
           </p>
         </div>
 
-        {/* LOADING SKELETONS */}
+        {/* LOADING (2 per row on mobile) */}
         {loading && (
-          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, index) => (
               <div
                 key={index}
-                className="overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest animate-pulse"
+                className="overflow-hidden rounded-lg border border-outline-variant/60 bg-surface-container-lowest animate-pulse sm:rounded-xl"
               >
-                <div className="aspect-[4/5] w-full bg-surface-container" />
-                <div className="flex flex-col items-center gap-2.5 p-5">
-                  <div className="h-4 w-3/4 rounded bg-surface-container" />
-                  <div className="h-3 w-1/2 rounded bg-surface-container" />
-                </div>
+                <div className="aspect-[3/4] w-full bg-surface-container" />
               </div>
             ))}
           </div>
         )}
 
-        {/* ERROR STATE */}
+        {/* ERROR */}
         {!loading && error && (
-          <div className="mx-auto mt-8 max-w-xl rounded-xl border border-red-200 bg-red-50/70 px-6 py-12 text-center">
+          <div className="mx-auto mt-6 max-w-xl rounded-xl border border-red-200 bg-red-50/70 px-5 py-10 text-center sm:mt-8 sm:px-6 sm:py-12">
             <AlertCircle size={34} className="mx-auto text-red-600" />
             <h3 className="font-title-lg mt-3 text-primary">
-              Unable to Load Members
+              Unable to Load Photos
             </h3>
             <p className="font-body-sm mt-1.5 text-on-surface-variant">
               {error}
@@ -210,75 +216,59 @@ export function AdministrationPage({
           </div>
         )}
 
-        {/* EMPTY STATE */}
-        {!loading && !error && members.length === 0 && (
-          <div className="mt-8 rounded-xl border border-outline-variant/60 bg-surface-container-lowest px-6 py-16 text-center">
+        {/* EMPTY */}
+        {!loading && !error && images.length === 0 && (
+          <div className="mt-6 rounded-xl border border-outline-variant/60 bg-surface-container-lowest px-5 py-14 text-center sm:mt-8 sm:px-6 sm:py-16">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-surface-container text-secondary">
               <Users size={26} strokeWidth={1.7} />
             </div>
             <h3 className="font-title-lg mt-4 text-primary">
-              No Members Available
+              No Photos Available
             </h3>
             <p className="font-body-sm mt-1.5 text-on-surface-variant">
-              Administration details will be displayed here once published.
+              Administration photos will be displayed here once published.
             </p>
           </div>
         )}
 
-        {/* MEMBERS GRID */}
-        {!loading && !error && members.length > 0 && (
-          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {members.map((member) => {
-              const imageUrl = getImageUrl(member.picture);
-
-              return (
-                <article
-                  key={member.documentId || member.id}
-                  className="group flex flex-col overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest transition-all hover:border-secondary-fixed-dim hover:shadow-md"
-                >
-                  <div className="relative aspect-[4/5] w-full overflow-hidden bg-surface-container">
-                    {imageUrl && (
-                      <img
-                        src={imageUrl}
-                        alt={member.name}
-                        className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
-                        loading="lazy"
-                        onError={(event) => {
-                          event.currentTarget.style.display = "none";
-                          const fallback = event.currentTarget
-                            .nextElementSibling as HTMLElement | null;
-                          if (fallback) fallback.style.display = "flex";
-                        }}
-                      />
-                    )}
-
-                    <div
-                      className="h-full w-full flex-col items-center justify-center text-on-surface-variant"
-                      style={{ display: imageUrl ? "none" : "flex" }}
-                    >
-                      <UserRound
-                        size={48}
-                        strokeWidth={1.4}
-                        className="text-secondary/60"
-                      />
-                      <span className="mt-2 text-xs font-medium opacity-75">
-                        No Image Available
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-1 flex-col items-center justify-between border-t border-outline-variant/40 p-5 text-center">
-                    <h3 className="font-title-md text-primary">
-                      {member.name}
-                    </h3>
-
-                    <span className="mt-2.5 inline-block rounded-md bg-surface-container px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-secondary">
-                      {member.designation || "Administration Member"}
+        {/* PHOTOS GRID (2 per row on mobile, 3 on tablet, 4 on desktop) */}
+        {!loading && !error && images.length > 0 && (
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+            {images.map((item) => (
+              <article
+                key={item.id}
+                className="group overflow-hidden rounded-lg border border-outline-variant/60 bg-surface-container-lowest shadow-sm transition-all hover:border-secondary-fixed-dim hover:shadow-md sm:rounded-xl"
+              >
+                <div className="relative aspect-[3/4] w-full overflow-hidden bg-surface-container">
+                  <img
+                    src={item.url}
+                    alt={item.alt}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                    onError={(event) => {
+                      event.currentTarget.style.display = "none";
+                      const fallback = event.currentTarget
+                        .nextElementSibling as HTMLElement | null;
+                      if (fallback) fallback.style.display = "flex";
+                    }}
+                  />
+                  <div
+                    className="h-full w-full flex-col items-center justify-center px-2 text-center text-on-surface-variant"
+                    style={{ display: "none" }}
+                  >
+                    <UserRound
+                      size={36}
+                      strokeWidth={1.4}
+                      className="text-secondary/60"
+                    />
+                    <span className="mt-2 text-[11px] font-medium opacity-75">
+                      No Image Available
                     </span>
                   </div>
-                </article>
-              );
-            })}
+                </div>
+              </article>
+            ))}
           </div>
         )}
       </section>

@@ -1,98 +1,256 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  AlertCircle,
-  Images,
-  Loader2,
-  Maximize2,
+  X,
+  ChevronLeft,
+  ChevronRight,
   RefreshCw,
+  Images,
+  AlertCircle,
+  Loader2,
+  Play,
 } from "lucide-react";
 
-import { GalleryPhoto } from "../data/templeData";
-import { SacredImage } from "../components/SacredImage";
-import { GalleryLightbox } from "../components/GalleryLightbox";
+// =====================================================
+// CONFIGURATION
+// =====================================================
 
-const STRAPI_URL = (import.meta.env.VITE_API_URL).replace(/\/$/, "");
+const API_BASE = (
+  import.meta.env.VITE_API_URL || "http://localhost:1337/api"
+).replace(/\/+$/, "");
 
-const IMAGE_URL = "https://api.sriayyappakshetram.com";
+const API_URL = API_BASE.endsWith("/api")
+  ? API_BASE
+  : `${API_BASE}/api`;
 
-const HERO_COVER_IMAGE = "/assets/cover1.jpg";
+const STRAPI_ORIGIN = new URL(API_URL).origin;
 
-interface StrapiImage {
-  id: number;
+const GALLERY_ENDPOINT = `${API_URL}/gallery-of-temples`;
+
+// =====================================================
+// TYPES
+// =====================================================
+
+type MediaType = "image" | "video";
+type FilterType = "all" | "image" | "video";
+
+interface GalleryItem {
+  id: string;
   url: string;
+  alt: string;
+  type: MediaType;
+  mime?: string;
+}
+
+interface StrapiMedia {
+  id?: number | string;
+  documentId?: string;
+  url?: string;
+  mime?: string;
   alternativeText?: string | null;
   formats?: {
-    large?: { url?: string };
-    medium?: { url?: string };
+    thumbnail?: { url?: string };
     small?: { url?: string };
+    medium?: { url?: string };
+    large?: { url?: string };
   };
 }
 
-interface TempleGallery {
-  id: number;
-  documentId: string;
-  Name: string;
-  Photo: StrapiImage[] | null;
+interface StrapiGallery {
+  id: number | string;
+  documentId?: string;
+  [key: string]: any;
 }
 
-interface GalleryApiResponse {
-  data: TempleGallery[];
-  meta?: {
-    pagination?: {
-      total: number;
-    };
-  };
-}
+// =====================================================
+// HELPERS
+// =====================================================
 
-const getImageUrl = (url?: string): string => {
+const getMediaUrl = (url?: string): string => {
   if (!url) return "";
 
   if (url.startsWith("http://") || url.startsWith("https://")) {
     return url;
   }
 
-  return `${IMAGE_URL}/${url.replace(/^\//, "")}`;
+  return `${STRAPI_ORIGIN}/${url.replace(/^\/+/, "")}`;
 };
 
-export default function GalleryPage() {
-  const [galleries, setGalleries] = useState<TempleGallery[]>([]);
-  const [activeCollection, setActiveCollection] = useState<string>("all");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+const isVideoMedia = (media: StrapiMedia): boolean => {
+  if (media.mime?.startsWith("video/")) return true;
+  if (!media.url) return false;
 
-  const fetchGalleries = useCallback(async (signal?: AbortSignal) => {
+  return /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(media.url);
+};
+
+// Supports Strapi v4 and v5
+const normalizeMedia = (media: any): StrapiMedia[] => {
+  if (!media) return [];
+
+  if (media.data !== undefined) {
+    media = media.data;
+  }
+
+  if (!media) return [];
+
+  const items = Array.isArray(media) ? media : [media];
+
+  return items
+    .map((item) => {
+      if (!item) return null;
+
+      if (item.attributes) {
+        return {
+          id: item.id,
+          ...item.attributes,
+        };
+      }
+
+      return item;
+    })
+    .filter(
+      (item): item is StrapiMedia =>
+        Boolean(item && item.url)
+    );
+};
+
+const getOptimizedMediaUrl = (media: StrapiMedia): string => {
+  if (isVideoMedia(media)) {
+    return getMediaUrl(media.url);
+  }
+
+  const url =
+    media.formats?.small?.url ||
+    media.formats?.medium?.url ||
+    media.formats?.thumbnail?.url ||
+    media.formats?.large?.url ||
+    media.url;
+
+  return getMediaUrl(url);
+};
+
+// =====================================================
+// EXTRACT PHOTOS & VIDEOS
+// =====================================================
+
+const extractGalleryItems = (
+  galleries: StrapiGallery[]
+): GalleryItem[] => {
+  const result: GalleryItem[] = [];
+
+  galleries.forEach((gallery) => {
+    const attributes = gallery.attributes || gallery;
+
+    const media =
+      attributes.Photo ??
+      attributes.photo ??
+      attributes.Picture ??
+      attributes.picture ??
+      attributes.Video ??
+      attributes.video ??
+      attributes.Media ??
+      attributes.media;
+
+    const mediaItems = normalizeMedia(media);
+
+    mediaItems.forEach((item, index) => {
+      const url = getOptimizedMediaUrl(item);
+      if (!url) return;
+
+      const isVideo = isVideoMedia(item);
+
+      result.push({
+        id: `${gallery.documentId || gallery.id}-${item.id || index}`,
+        url,
+        type: isVideo ? "video" : "image",
+        mime: item.mime,
+        alt:
+          item.alternativeText ||
+          (isVideo
+            ? "Sri Ayyappa Kshetram Temple Video"
+            : "Sri Ayyappa Kshetram Temple Photo"),
+      });
+    });
+  });
+
+  return result;
+};
+
+// =====================================================
+// GALLERY PAGE
+// =====================================================
+
+export default function GalleryPage() {
+  const [items, setItems] = useState<GalleryItem[]>([]);
+  const [filter, setFilter] = useState<FilterType>("all");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
+  const photoCount = useMemo(
+    () => items.filter((item) => item.type === "image").length,
+    [items]
+  );
+
+  const videoCount = useMemo(
+    () => items.filter((item) => item.type === "video").length,
+    [items]
+  );
+
+  const filteredItems = useMemo(() => {
+    if (filter === "all") return items;
+    return items.filter((item) => item.type === filter);
+  }, [items, filter]);
+
+  const handleFilterChange = (nextFilter: FilterType) => {
+    setFilter(nextFilter);
+    setActiveIndex(null);
+  };
+
+  const fetchGallery = useCallback(async (signal?: AbortSignal) => {
     try {
       setLoading(true);
-      setError(null);
+      setError("");
 
-      const query = new URLSearchParams({
-        "populate[Photo]": "true",
-        "pagination[pageSize]": "100",
+      const params = new URLSearchParams();
+      params.set("populate", "*");
+      params.set("pagination[page]", "1");
+      params.set("pagination[pageSize]", "100");
+
+      const requestUrl = `${GALLERY_ENDPOINT}?${params.toString()}`;
+      console.log("Gallery API:", requestUrl);
+
+      const response = await fetch(requestUrl, {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+        },
+        signal,
       });
 
-      const response = await fetch(
-        `${STRAPI_URL}/gallery-of-temples?${query.toString()}`,
-        { signal }
-      );
-
-      const result: GalleryApiResponse = await response.json();
+      const result = await response.json();
+      console.log("Gallery API Response:", result);
 
       if (!response.ok) {
         throw new Error(
-          (result as any)?.error?.message || "Failed to fetch temple gallery."
+          result?.error?.message ||
+            `Strapi returned ${response.status}`
         );
       }
 
-      setGalleries(result.data || []);
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") return;
+      if (!Array.isArray(result.data)) {
+        throw new Error("Invalid gallery response from Strapi.");
+      }
 
-      console.error("Temple Gallery API Error:", err);
+      const formattedItems = extractGalleryItems(result.data);
+      console.log("Extracted gallery items:", formattedItems);
 
-      setError(
-        err instanceof Error ? err.message : "Unable to load gallery photos."
-      );
+      setItems(formattedItems);
+    } catch (err: any) {
+      if (err.name === "AbortError") return;
+
+      console.error("Gallery Fetch Error:", err);
+      setError(err.message || "Unable to load temple gallery.");
+      setItems([]);
     } finally {
       if (!signal?.aborted) {
         setLoading(false);
@@ -102,143 +260,129 @@ export default function GalleryPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetchGalleries(controller.signal);
+    fetchGallery(controller.signal);
     return () => controller.abort();
-  }, [fetchGalleries]);
+  }, [fetchGallery]);
 
-  const allPhotos: GalleryPhoto[] = useMemo(() => {
-    return galleries.flatMap((gallery) =>
-      (gallery.Photo || [])
-        .filter((photo) => photo?.url)
-        .map((photo, index) => {
-          const imageUrl =
-            photo.formats?.large?.url ||
-            photo.formats?.medium?.url ||
-            photo.formats?.small?.url ||
-            photo.url;
+  useEffect(() => {
+    if (activeIndex === null) return;
 
-          return {
-            id: `${gallery.documentId}-${photo.id}`,
-            title: gallery.Name,
-            category: "Poojas" as const,
-            homeFilterKey: gallery.documentId,
-            year: "",
-            description: gallery.Name,
-            imageUrl: getImageUrl(imageUrl),
-            alt: photo.alternativeText || gallery.Name,
-            heightClass:
-              index % 3 === 0
-                ? "h-64 sm:h-72"
-                : index % 3 === 1
-                  ? "h-72 sm:h-88"
-                  : "h-60 sm:h-64",
-          };
-        })
-    );
-  }, [galleries]);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setActiveIndex(null);
+      }
+      if (event.key === "ArrowLeft") {
+        setActiveIndex((current) => {
+          if (current === null || filteredItems.length === 0) return null;
+          return (current - 1 + filteredItems.length) % filteredItems.length;
+        });
+      }
+      if (event.key === "ArrowRight") {
+        setActiveIndex((current) => {
+          if (current === null || filteredItems.length === 0) return null;
+          return (current + 1) % filteredItems.length;
+        });
+      }
+    };
 
-  const visiblePhotos = useMemo(() => {
-    if (activeCollection === "all") return allPhotos;
-    return allPhotos.filter(
-      (photo) => photo.homeFilterKey === activeCollection
-    );
-  }, [allPhotos, activeCollection]);
+    document.addEventListener("keydown", handleKeyDown);
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = "";
+    };
+  }, [activeIndex, filteredItems.length]);
+
+  const previousItem = () => {
+    setActiveIndex((current) => {
+      if (current === null || filteredItems.length <= 1) return current;
+      return (current - 1 + filteredItems.length) % filteredItems.length;
+    });
+  };
+
+  const nextItem = () => {
+    setActiveIndex((current) => {
+      if (current === null || filteredItems.length <= 1) return current;
+      return (current + 1) % filteredItems.length;
+    });
+  };
+
+  const filterTabs: { key: FilterType; label: string; count: number }[] = [
+    { key: "all", label: "All", count: items.length },
+    { key: "image", label: "Photos", count: photoCount },
+    { key: "video", label: "Videos", count: videoCount },
+  ];
 
   return (
-    <main className="w-full overflow-x-clip bg-surface text-on-surface">
-      {/* =====================================================
-        1. HERO SECTION
-      ===================================================== */}
-      <section className="relative overflow-hidden bg-[#240B0A] pt-28 pb-14 text-white sm:pt-32 sm:pb-16">
+    <main className="min-h-screen w-full overflow-x-hidden bg-[#FBF8EF]">
+      {/* HERO SECTION */}
+      <section className="relative overflow-hidden bg-[#390711] py-24 sm:py-32">
         <img
-          src={HERO_COVER_IMAGE}
-          alt="Sri Ayyappa Kshetram illuminated sanctum and Dwajasthambam"
-          className="absolute inset-0 h-full w-full object-cover object-[center_58%]"
+          src="/assets/cover1.jpg"
+          alt="Sri Ayyappa Kshetram"
+          className="absolute inset-0 h-full w-full object-cover"
         />
-
-        <div className="absolute inset-0 bg-gradient-to-r from-[#1E0807]/90 via-[#2D0D0B]/65 to-[#1E0807]/30" />
-
-        <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-8 lg:px-12">
-          <div className="max-w-2xl">
-            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-              Temple Gallery
-            </h1>
-
-            <p className="mt-3 max-w-xl text-sm leading-7 text-white/85 sm:text-base">
-              A visual chronicle of devotion, traditional Kerala temple
-              architecture, and annual festivals at Sri Ayyappa Kshetram, K.K.
-              Nagar.
-            </p>
-          </div>
+        <div className="absolute inset-0 bg-black/60" />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
+          <p className="text-xs font-bold uppercase tracking-widest text-amber-300">
+            Sacred Moments
+          </p>
+          <h1 className="mt-3 text-3xl font-bold text-white sm:text-5xl">
+            Temple Gallery
+          </h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-white/85 sm:text-base">
+            Memories and special moments of Sri Ayyappa Kshetram.
+          </p>
         </div>
       </section>
 
-      {/* =====================================================
-        02. GALLERY CONTENT
-      ===================================================== */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-8 sm:py-16 lg:px-12">
-        {/* Heading */}
-        <div className="border-b border-outline-variant/60 pb-6">
-          <p className="font-label-md uppercase text-secondary">
-            Sacred Moments
-          </p>
-          <h2 className="font-headline-lg mt-2 text-primary">
-            Temple Memories
-          </h2>
-        </div>
-
-        {/* Collection Filter Pills */}
-        {!loading && !error && galleries.length > 1 && (
-          <div className="mt-6 flex gap-2 overflow-x-auto pb-2">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveCollection("all");
-                setLightboxIndex(null);
-              }}
-              className={`shrink-0 cursor-pointer rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
-                activeCollection === "all"
-                  ? "bg-primary-container text-white"
-                  : "border border-outline-variant/60 bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-primary"
-              }`}
-            >
-              All
-            </button>
-
-            {galleries.map((gallery) => {
-              const hasPhotos = (gallery.Photo || []).some((p) => p?.url);
-              if (!hasPhotos) return null;
-              const isActive = activeCollection === gallery.documentId;
-
+      {/* GALLERY SECTION */}
+      <section className="mx-auto max-w-7xl px-3 py-9 sm:px-8 sm:py-14 lg:px-12">
+        {/* FILTER BAR */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[#E6DDCC] pb-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {filterTabs.map((tab) => {
+              const isActive = filter === tab.key;
               return (
                 <button
-                  key={gallery.documentId}
+                  key={tab.key}
                   type="button"
-                  onClick={() => {
-                    setActiveCollection(gallery.documentId);
-                    setLightboxIndex(null);
-                  }}
-                  className={`shrink-0 cursor-pointer rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+                  onClick={() => handleFilterChange(tab.key)}
+                  className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
                     isActive
-                      ? "bg-primary-container text-white"
-                      : "border border-outline-variant/60 bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-primary"
+                      ? "bg-[#650B18] text-white"
+                      : "bg-[#EFE8D8] text-[#500B16] hover:bg-[#E4DAC4]"
                   }`}
                 >
-                  {gallery.Name}
+                  {tab.label}
+                  {!loading && !error && (
+                    <span
+                      className={`ml-1.5 text-xs ${
+                        isActive ? "text-amber-200" : "text-[#8A6D4F]"
+                      }`}
+                    >
+                      ({tab.count})
+                    </span>
+                  )}
                 </button>
               );
             })}
           </div>
-        )}
+
+          {!loading && !error && (
+            <p className="text-xs text-gray-500">
+              Showing {filteredItems.length}{" "}
+              {filteredItems.length === 1 ? "item" : "items"}
+            </p>
+          )}
+        </div>
 
         {/* LOADING */}
         {loading && (
-          <div className="flex flex-col items-center justify-center py-24 text-center">
-            <Loader2
-              size={30}
-              className="animate-spin text-primary-container"
-            />
-            <p className="font-body-sm mt-3 text-on-surface-variant">
+          <div className="flex flex-col items-center justify-center py-20">
+            <Loader2 size={32} className="animate-spin text-[#650B18]" />
+            <p className="mt-4 text-sm text-gray-500">
               Loading temple gallery...
             </p>
           </div>
@@ -246,84 +390,158 @@ export default function GalleryPage() {
 
         {/* ERROR */}
         {!loading && error && (
-          <div className="mt-8 flex flex-col items-center justify-center rounded-xl border border-red-200 bg-red-50/70 px-6 py-16 text-center">
-            <AlertCircle size={36} className="text-red-600" />
-            <h3 className="font-title-lg mt-4 text-primary">
-              Unable to Load Gallery
+          <div className="flex flex-col items-center rounded-xl bg-red-50 px-5 py-12 text-center">
+            <AlertCircle size={34} className="text-red-600" />
+            <h3 className="mt-4 font-semibold text-[#500B16]">
+              Unable to load gallery
             </h3>
-            <p className="font-body-sm mt-1.5 max-w-md text-on-surface-variant">
-              {error}
-            </p>
+            <p className="mt-2 max-w-md text-sm text-gray-600">{error}</p>
             <button
               type="button"
-              onClick={() => void fetchGalleries()}
-              className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary-container px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary"
+              onClick={() => fetchGallery()}
+              className="mt-5 flex items-center gap-2 rounded-lg bg-[#650B18] px-5 py-2.5 text-sm font-semibold text-white"
             >
               <RefreshCw size={15} />
-              Try Again
+              Retry
             </button>
           </div>
         )}
 
-        {/* EMPTY STATE */}
-        {!loading && !error && visiblePhotos.length === 0 && (
-          <div className="mt-8 flex flex-col items-center justify-center rounded-xl border border-outline-variant/60 bg-surface-container-lowest px-6 py-20 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-container text-secondary">
-              <Images size={26} strokeWidth={1.7} />
-            </div>
-            <h3 className="font-title-lg mt-4 text-primary">
-              No Photos Available
+        {/* EMPTY */}
+        {!loading && !error && filteredItems.length === 0 && (
+          <div className="flex flex-col items-center py-16 text-center">
+            <Images size={38} className="text-[#A58A65]" />
+            <h3 className="mt-4 font-semibold text-[#500B16]">
+              {filter === "image"
+                ? "No Photos Available"
+                : filter === "video"
+                ? "No Videos Available"
+                : "No Media Available"}
             </h3>
-            <p className="font-body-sm mt-1.5 text-on-surface-variant">
-              Temple gallery photos will appear here once uploaded.
+            <p className="mt-2 text-sm text-gray-500">
+              {filter === "all"
+                ? "Photos and videos will appear here once uploaded to the temple gallery."
+                : "Try switching to another filter to view available media."}
             </p>
           </div>
         )}
 
-        {/* MASONRY PHOTO GRID */}
-        {!loading && !error && visiblePhotos.length > 0 && (
-          <div className="mt-8 columns-1 gap-5 space-y-5 sm:columns-2 lg:columns-3">
-            {visiblePhotos.map((photo, index) => (
-              <article
-                key={photo.id}
-                className="group break-inside-avoid overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest transition-all hover:border-secondary-fixed-dim hover:shadow-md"
+        {/* MEDIA GRID */}
+        {!loading && !error && filteredItems.length > 0 && (
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+            {filteredItems.map((item, index) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveIndex(index)}
+                aria-label={`Open temple ${item.type} ${index + 1}`}
+                className="group relative aspect-[4/3] min-w-0 overflow-hidden rounded-lg bg-[#E9E2D5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#650B18]"
               >
-                <button
-                  type="button"
-                  onClick={() => setLightboxIndex(index)}
-                  className="relative block w-full cursor-pointer overflow-hidden text-left focus:outline-none"
-                  aria-label={`Open full view for ${photo.title}`}
-                >
-                  <SacredImage
-                    src={photo.imageUrl}
-                    alt={photo.alt}
-                    className={`w-full ${photo.heightClass} object-cover transition-transform duration-500 group-hover:scale-105`}
-                    fallbackTitle={photo.title}
+                {item.type === "video" ? (
+                  <>
+                    <video
+                      src={item.url}
+                      muted
+                      playsInline
+                      preload="metadata"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      onError={() => {
+                        console.error("Failed to load video:", item.url);
+                      }}
+                    />
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/25 transition-colors group-hover:bg-black/40">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white">
+                        <Play size={20} className="ml-0.5 fill-white" />
+                      </span>
+                    </span>
+                  </>
+                ) : (
+                  <img
+                    src={item.url}
+                    alt={item.alt}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    onError={() => {
+                      console.error("Failed to load image:", item.url);
+                    }}
                   />
-
-                  <span className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white opacity-0 backdrop-blur-xs transition-opacity duration-200 group-hover:opacity-100">
-                    <Maximize2 size={14} />
-                  </span>
-                </button>
-
-                <div className="border-t border-outline-variant/40 px-4 py-3.5">
-                  <h3 className="text-sm font-semibold text-primary">
-                    {photo.title}
-                  </h3>
-                </div>
-              </article>
+                )}
+              </button>
             ))}
           </div>
         )}
       </section>
 
       {/* LIGHTBOX */}
-      <GalleryLightbox
-        photos={visiblePhotos}
-        currentIndex={lightboxIndex}
-        onClose={() => setLightboxIndex(null)}
-        onChangeIndex={setLightboxIndex}
-      />
+      {activeIndex !== null && filteredItems[activeIndex] && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/95"
+          onClick={() => setActiveIndex(null)}
+        >
+          {/* CLOSE */}
+          <button
+            type="button"
+            onClick={() => setActiveIndex(null)}
+            aria-label="Close media"
+            className="absolute right-3 top-3 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black sm:right-6 sm:top-6"
+          >
+            <X size={26} />
+          </button>
+
+          {/* PREVIOUS */}
+          {filteredItems.length > 1 && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                previousItem();
+              }}
+              aria-label="Previous item"
+              className="absolute left-2 top-1/2 z-30 -translate-y-1/2 rounded-full bg-black/60 p-2.5 text-white hover:bg-black sm:left-6"
+            >
+              <ChevronLeft size={28} />
+            </button>
+          )}
+
+          {/* IMAGE OR VIDEO */}
+          {filteredItems[activeIndex].type === "video" ? (
+            <video
+              key={filteredItems[activeIndex].id}
+              src={filteredItems[activeIndex].url}
+              controls
+              autoPlay
+              playsInline
+              onClick={(event) => event.stopPropagation()}
+              className="max-h-full max-w-full p-2 sm:p-12"
+            />
+          ) : (
+            <img
+              key={filteredItems[activeIndex].id}
+              src={filteredItems[activeIndex].url}
+              alt={filteredItems[activeIndex].alt}
+              draggable={false}
+              onClick={(event) => event.stopPropagation()}
+              className="max-h-full max-w-full select-none object-contain p-2 sm:p-12"
+            />
+          )}
+
+          {/* NEXT */}
+          {filteredItems.length > 1 && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                nextItem();
+              }}
+              aria-label="Next item"
+              className="absolute right-2 top-1/2 z-30 -translate-y-1/2 rounded-full bg-black/60 p-2.5 text-white hover:bg-black sm:right-6"
+            >
+              <ChevronRight size={28} />
+            </button>
+          )}
+        </div>
+      )}
     </main>
   );
 }
