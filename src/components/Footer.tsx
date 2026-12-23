@@ -93,11 +93,11 @@ export function Footer({ onNavigate }: FooterProps) {
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <a
-                  href="tel:+914423660000"
+                  href="tel:+917305447374"
                   className="inline-flex cursor-pointer items-center gap-1.5 tabular-nums transition-colors hover:text-secondary-fixed-dim"
                 >
                   <Phone size={14} className="text-secondary-fixed-dim" />
-                  <span>+91 44 2366 0000</span>
+                  <span>+91 7305447374</span>
                 </a>
 
                 <a

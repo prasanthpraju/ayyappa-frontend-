@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowLeft,
@@ -224,7 +224,10 @@ function getSpecialDates(offering: Offering): string[] {
   ).sort();
 }
 
-export default function OnlineBookingPage({ initialPoojaName }: Props) {
+export default function OnlineBookingPage({
+  initialPoojaName,
+  onCompleteBooking,
+}: Props) {
   const [offerings, setOfferings] = useState<Offering[]>([]);
   const [nakshatras, setNakshatras] = useState<Nakshatra[]>([]);
 
@@ -243,6 +246,8 @@ export default function OnlineBookingPage({ initialPoojaName }: Props) {
   const [, setCustomerId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  const savedScrollY = useRef<number>(0);
 
   useEffect(() => {
     let active = true;
@@ -309,6 +314,24 @@ export default function OnlineBookingPage({ initialPoojaName }: Props) {
     };
   }, []);
 
+  useEffect(() => {
+    function handlePopState() {
+      if (selectedOffering) {
+        setSelectedOffering(null);
+        setSelectedNakshatra("");
+        setSelectedDate("");
+        setError("");
+
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: savedScrollY.current, behavior: "smooth" });
+        });
+      }
+    }
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [selectedOffering]);
+
   const filteredOfferings = useMemo(() => {
     const keyword = search.toLowerCase().trim();
 
@@ -328,6 +351,13 @@ export default function OnlineBookingPage({ initialPoojaName }: Props) {
   );
 
   function chooseOffering(offering: Offering) {
+    savedScrollY.current = window.scrollY;
+
+    window.history.pushState(
+      { poojaSelected: true, offeringId: offering.documentId },
+      ""
+    );
+
     setSelectedOffering(offering);
     setSelectedNakshatra("");
     setSelectedDate("");
@@ -342,6 +372,15 @@ export default function OnlineBookingPage({ initialPoojaName }: Props) {
     setSelectedNakshatra("");
     setSelectedDate("");
     setError("");
+
+    if (window.history.state?.poojaSelected) {
+      window.history.back();
+      return;
+    }
+
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: savedScrollY.current, behavior: "smooth" });
+    });
   }
 
   async function addToCart() {
@@ -480,11 +519,11 @@ export default function OnlineBookingPage({ initialPoojaName }: Props) {
         })
       );
 
-      setSelectedOffering(null);
-      setSelectedNakshatra("");
-      setSelectedDate("");
-
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (onCompleteBooking) {
+        onCompleteBooking(item);
+      } else {
+        window.location.hash = "#booking-cart";
+      }
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Unable to add pooja.";

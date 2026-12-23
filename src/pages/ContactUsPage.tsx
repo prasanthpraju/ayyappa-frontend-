@@ -437,7 +437,7 @@ export function ContactUsPage() {
                 </h3>
 
                 <p className="mt-1 text-sm font-semibold tabular-nums text-on-surface">
-                  +91 44 2366 0000
+                   +91 7305447374
                 </p>
 
                 <p className="mt-1 text-xs text-secondary">
