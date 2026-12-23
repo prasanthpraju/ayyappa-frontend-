@@ -1,4 +1,12 @@
-import { Clock3, Mail, MapPin, Phone } from "lucide-react";
+import {
+  Clock3,
+  Facebook,
+  Instagram,
+  Mail,
+  MapPin,
+  Phone,
+  Youtube,
+} from "lucide-react";
 
 import type { PageRoute } from "../data/templeData";
 import { TEMPLE_IMAGES } from "../data/templeData";
@@ -20,6 +28,24 @@ const DEVOTEE_LINKS: { label: string; route: PageRoute }[] = [
   { label: "Donations & Seva", route: "donations" },
   { label: "Administration", route: "administration" },
   { label: "Contact Us", route: "contact-us" },
+];
+
+const SOCIAL_LINKS = [
+  {
+    label: "Facebook",
+    href: "https://www.facebook.com/profile.php?id=61597156651114",
+    icon: Facebook,
+  },
+  {
+    label: "Instagram",
+    href: "https://www.instagram.com/sriayyappakshetram/",
+    icon: Instagram,
+  },
+  {
+    label: "YouTube",
+    href: "https://www.youtube.com/@SriayyappaKshetram",
+    icon: Youtube,
+  },
 ];
 
 export function Footer({ onNavigate }: FooterProps) {
@@ -68,19 +94,36 @@ export function Footer({ onNavigate }: FooterProps) {
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <a
                   href="tel:+914423660000"
-                  className="inline-flex items-center gap-1.5 tabular-nums transition-colors hover:text-secondary-fixed-dim"
+                  className="inline-flex cursor-pointer items-center gap-1.5 tabular-nums transition-colors hover:text-secondary-fixed-dim"
                 >
                   <Phone size={14} className="text-secondary-fixed-dim" />
                   <span>+91 44 2366 0000</span>
                 </a>
 
                 <a
-                  href="mailto:info@sriayyappakshetram.org"
-                  className="inline-flex items-center gap-1.5 transition-colors hover:text-secondary-fixed-dim"
+                  href="mailto:sriayyappakshetram1973@gmail.com"
+                  className="inline-flex cursor-pointer items-center gap-1.5 transition-colors hover:text-secondary-fixed-dim"
                 >
                   <Mail size={14} className="text-secondary-fixed-dim" />
                   <span>sriayyappakshetram1973@gmail.com</span>
                 </a>
+              </div>
+
+              {/* SOCIAL LINKS */}
+              <div className="mt-2 flex items-center gap-2.5">
+                {SOCIAL_LINKS.map(({ label, href, icon: Icon }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={label}
+                    title={label}
+                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/5 text-secondary-fixed-dim transition-colors hover:border-secondary-fixed-dim hover:bg-secondary-fixed-dim hover:text-primary"
+                  >
+                    <Icon size={16} />
+                  </a>
+                ))}
               </div>
             </div>
           </div>
@@ -161,8 +204,6 @@ export function Footer({ onNavigate }: FooterProps) {
           </span>
 
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:justify-end">
-            
-            
             <span>
               Developed by{" "}
               <a

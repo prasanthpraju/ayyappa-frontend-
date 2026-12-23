@@ -238,10 +238,8 @@ export function DonationPage(_props: DonationPageProps = {}) {
           <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
             <div className="max-w-2xl">
               <div className="mb-5 inline-flex items-center gap-2.5 rounded-full bg-black/40 px-3.5 py-1.5 backdrop-blur-xs">
-                <span className="h-px w-5 bg-secondary-fixed-dim" />
-                <span className="font-label-md uppercase text-secondary-fixed-dim">
-                  Sri Ayyappa Kshetram &bull; K.K. Nagar
-                </span>
+                 
+                 
               </div>
 
               <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
