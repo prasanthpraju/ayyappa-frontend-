@@ -8,6 +8,7 @@ export type PageRoute =
   | 'administration'
   | 'gallery'
   | 'contact-us'
+  | 'community'
   | 'donations';
 
 export interface PoojaService {

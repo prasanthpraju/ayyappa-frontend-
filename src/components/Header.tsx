@@ -1,11 +1,5 @@
 import { useState } from "react";
-import {
-  Menu,
-  X,
-  UserRound,
-  ShoppingCart,
-  ChevronRight,
-} from "lucide-react";
+import { Menu, X, UserRound, ShoppingCart, ChevronRight } from "lucide-react";
 
 import type { PageRoute } from "../data/templeData";
 import { TEMPLE_IMAGES } from "../data/templeData";
@@ -21,6 +15,7 @@ const PRIMARY_NAV: { label: string; route: PageRoute }[] = [
   { label: "Home", route: "home" },
   { label: "About Us", route: "about-us" },
   { label: "Online Booking", route: "online-booking" },
+  { label: "Community", route: "community" },
   { label: "Timings", route: "temple-timings" },
   { label: "Gallery", route: "gallery" },
   { label: "Donations", route: "donations" },
@@ -31,6 +26,7 @@ const PRIMARY_NAV: { label: string; route: PageRoute }[] = [
 const ALL_NAV_ITEMS: { label: string; route: PageRoute }[] = [
   { label: "Home", route: "home" },
   { label: "About Us", route: "about-us" },
+  { label: "Community", route: "community" },
   { label: "Online Booking", route: "online-booking" },
   { label: "Temple Timings", route: "temple-timings" },
   { label: "Gallery", route: "gallery" },
@@ -359,7 +355,6 @@ export function Header({
                 >
                   <ShoppingCart size={15} />
                   Booking Cart
-
                   {bookingCount > 0 && (
                     <span
                       className="
